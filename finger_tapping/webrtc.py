@@ -38,6 +38,7 @@ class TappingFrameProcessor:
         self._last_error: str | None = None
         self._total_frames = 0
         self._recording_start_frame: int | None = None
+        self._recording_end_frame: int | None = None
         self._hand_ready_at: float | None = None
         self._last_detected_hands: tuple[str, ...] = ()
 
@@ -48,6 +49,9 @@ class TappingFrameProcessor:
         now = perf_counter()
         with self._lock:
             if self._started_at is not None and now - self._started_at > self.max_duration_seconds:
+                if self._recording_end_frame is None:
+                    self._recording_end_frame = self._frame_number
+                cv2.putText(image, "RECORDING COMPLETE (10s)", (20, 45), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
                 return frame
             self._frame_number += 1
             self._total_frames += 1

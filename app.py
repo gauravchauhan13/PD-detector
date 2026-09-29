@@ -111,37 +111,54 @@ def _live_tapping(selected_hand: str, input_is_mirrored: bool) -> None:
             return
 
     processor = st.session_state[processor_key]
-    webrtc_streamer(
-        key=f"finger-tapping-{selected_hand.lower()}",
-        mode=WebRtcMode.SENDRECV,
-        video_frame_callback=processor.recv,
-        media_stream_constraints={"video": True, "audio": False},
-        async_processing=True,
+    st.markdown(
+        """
+        <style>
+        div[data-testid="stWebRtc"] video,
+        div[data-testid="stWebRtc"] iframe {
+            max-width: 380px !important;
+            max-height: 285px !important;
+            border-radius: 8px !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
     )
-    samples = processor.snapshot()
-    status_left, status_right = st.columns(2)
-    status_left.metric("Recording status", processor.status)
-    status_right.metric("Camera FPS", f"{processor.camera_fps:.1f}")
-    if processor.wrong_hand_detected:
-        st.warning(f"Wrong hand detected. Please position your {selected_hand} hand in front of the camera.")
-    elif processor.detected_hands:
-        st.caption(f"Detected hand: {', '.join(processor.detected_hands)}")
-    if processor.last_error:
-        st.warning(f"Tracking warning: {processor.last_error}")
-    remaining = max(0.0, processor.max_duration_seconds - processor.elapsed_seconds)
-    st.caption(f"Recorded {processor.elapsed_seconds:.1f}s | Remaining: {remaining:.1f}s | Valid tracked frames: {len(samples)}")
-    if processor.recording_complete:
-        if st.button("Start new recording", key=f"reset-{selected_hand}"):
-            del st.session_state[processor_key]
-            st.rerun()
-    if len(samples) >= 3 and st.button("Analyze webcam recording", key=f"analyze-{selected_hand}"):
-        _show_tapping_analysis(
-            samples["timestamp"].to_numpy(dtype=float),
-            samples["normalized_distance"].to_numpy(dtype=float),
-            hand=selected_hand,
-            raw_signal=samples,
-            expected_frames=processor.recording_frames,
+    col_cam, col_info = st.columns([1, 1])
+    with col_cam:
+        webrtc_streamer(
+            key=f"finger-tapping-{selected_hand.lower()}",
+            mode=WebRtcMode.SENDRECV,
+            video_frame_callback=processor.recv,
+            media_stream_constraints={"video": True, "audio": False},
+            async_processing=True,
         )
+    samples = processor.snapshot()
+    with col_info:
+        status_left, status_right = st.columns(2)
+        status_left.metric("Recording status", processor.status)
+        status_right.metric("Camera FPS", f"{processor.camera_fps:.1f}")
+        if processor.wrong_hand_detected:
+            st.warning(f"Wrong hand detected. Please position your {selected_hand} hand in front of the camera.")
+        elif processor.detected_hands:
+            st.caption(f"Detected hand: {', '.join(processor.detected_hands)}")
+        if processor.last_error:
+            st.warning(f"Tracking warning: {processor.last_error}")
+        remaining = max(0.0, processor.max_duration_seconds - processor.elapsed_seconds)
+        st.caption(f"Recorded {processor.elapsed_seconds:.1f}s / 10s | Remaining: {remaining:.1f}s | Valid frames: {len(samples)}")
+        if processor.recording_complete:
+            st.success("✅ 10-second recording finished!")
+            if st.button("Start new recording", key=f"reset-{selected_hand}"):
+                del st.session_state[processor_key]
+                st.rerun()
+        if len(samples) >= 3 and st.button("Analyze webcam recording", key=f"analyze-{selected_hand}"):
+            _show_tapping_analysis(
+                samples["timestamp"].to_numpy(dtype=float),
+                samples["normalized_distance"].to_numpy(dtype=float),
+                hand=selected_hand,
+                raw_signal=samples,
+                expected_frames=processor.recording_frames,
+            )
 
 
 def _camera_snapshot(selected_hand: str) -> None:
