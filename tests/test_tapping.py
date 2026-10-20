@@ -52,3 +52,44 @@ def test_api_with_palm_cm():
     r = c.post("/api/tapping", json={"session_id": "t2", "hand": "right", "frames": synth(), "palm_cm": 9.5}).json()
     assert r["features"]["amp_mean_cm"] > 0
 
+def test_final_clinical_report_reasons():
+    c = TestClient(app)
+    # Post tapping session with amplitude decrement and motor hesitation
+    c.post("/api/tapping", json={"session_id": "rep_test", "hand": "right", "frames": synth(decay=0.5, pause_at=4)})
+    f = c.get("/api/final/rep_test").json()
+    assert "AI Screening Result:" in f["label"]
+    assert f["combined"] is not None
+    assert f["risk_level"] in ("low", "indeterminate", "elevated")
+    assert isinstance(f["executive_summary"], str) and len(f["executive_summary"]) > 20
+    assert isinstance(f["reasons"], list) and len(f["reasons"]) >= 2
+    assert "category" in f["reasons"][0]
+    assert "rationale" in f["reasons"][0]
+    assert "severity" in f["reasons"][0]
+    assert isinstance(f["recommendations"], list) and len(f["recommendations"]) >= 1
+
+def test_tapping_video_api_validation():
+    c = TestClient(app)
+    # Invalid hand
+    resp = c.post("/api/tapping/video", data={"session_id": "vid_test", "hand": "invalid"}, files={"file": ("v.mp4", b"dummy content", "video/mp4")})
+    assert resp.status_code == 400
+    # Empty / corrupted video
+    resp2 = c.post("/api/tapping/video", data={"session_id": "vid_test", "hand": "auto"}, files={"file": ("v.mp4", b"invalid video bytes", "video/mp4")})
+    assert resp2.status_code == 422
+
+def test_tapping_video_api_with_sample():
+    sample_video = Path("E:/PD/HUBU-FIS_FT/videos_FIS/videos/CONTROL01_DCHA.mp4")
+    if not sample_video.exists():
+        return
+    c = TestClient(app)
+    with open(sample_video, "rb") as vf:
+        resp = c.post("/api/tapping/video", data={"session_id": "sample_vid_sess", "hand": "auto", "target": 10}, files={"file": ("CONTROL01_DCHA.mp4", vf, "video/mp4")})
+    assert resp.status_code == 200
+    r = resp.json()
+    assert r["model_trained"] is True
+    assert r["hand"] == "right"  # DCHA is Spanish for Right
+    assert 0 <= r["ml_score"] <= 3
+    assert 0.0 <= r["likelihood"] <= 1.0
+    assert r["features"]["n_taps"] >= 5
+    assert r["source"] == "video"
+
+

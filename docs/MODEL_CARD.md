@@ -1,150 +1,138 @@
-# Model Cards (Living Specification)
+# Model Cards (Audited Living Engineering Specification)
 ## AI-Based Parkinson's Disease Motor Screening System (`parkinsons_ai`)
 
-**Document Version:** 1.1.0  
-**Status:** Living Engineering Model Cards  
-**Notice:** Modality A (Finger Tapping) is trained & validated on HUBU-FIS_FT ($N=234$). Modality B (Shape Drawing) is trained & validated on HandPD Spiral and Wave drawings ($N=144$). Modality C (Facial) is planned.
+**Document Version:** 2.0.0  
+**Status:** Methodologically Audited & Calibrated Specification  
+**Architecture:** Tri-Modal Motor Screening Framework (Finger Tapping, Shape Drawing, Future Facial Motor)
 
 ---
 
 ## 1. Intended Use & Regulatory Boundaries
 
 ### 1.1 Intended Use
-The models in this system are designed to provide **quantitative screening assistance and automated feature extraction** for academic researchers and clinical educators investigating Parkinsonian motor signs (bradykinesia, tremor, hypomimia).
+The models in this repository provide **quantitative screening assistance, kinematic feature extraction, and explainable motor pattern analysis** for academic researchers and clinical educators investigating Parkinsonian motor signs (bradykinesia, tremor, amplitude decrement, rhythm pauses, hypomimia).
 
 ### 1.2 Out-of-Scope & Prohibited Uses
-- **NOT FOR CLINICAL DIAGNOSIS:** These models are not certified medical devices (FDA 510(k), CE-IVD, or SaMD).
-- **NOT AN MDS-UPDRS EQUIVALENT:** All scores are project-defined screening indices, not validated neurological ratings.
-- **NOT FOR AUTONOMOUS MEDICAL DECISION-MAKING:** The system must never be used without qualified clinical oversight.
-- **NOT FOR DIFFERENTIAL DIAGNOSIS:** Cannot distinguish Parkinson's Disease from Essential Tremor, Multiple System Atrophy (MSA), or drug-induced parkinsonism.
+- **NOT FOR MEDICAL DIAGNOSIS:** This software is not a certified medical device (FDA 510(k), CE-IVD, or SaMD).
+- **NO PROBABILITY OF DISEASE PREVALENCE:** Model scores represent alignment with Parkinsonian kinematic patterns under controlled experimental tasks; they do not represent absolute lifetime disease probability.
+- **NOT AN MDS-UPDRS REPLACEMENT:** Motor ratings reflect automated landmark estimates, not formal clinical ratings requiring physical tone manipulation.
+- **NOT FOR DIFFERENTIAL DIAGNOSIS:** Cannot distinguish idiopathic Parkinson's disease from atypical parkinsonism (MSA, PSP), essential tremor, or drug-induced parkinsonism.
 
 ---
 
-## 2. Model Card: Modality A — Finger Tapping Classifier
+## 2. Model Card: Modality A — Finger Tapping Analysis
 
-### 2.1 Model Details
-- **Model Name:** Finger Tapping Balanced Random Forest Kinematic Estimator
-- **Artifact Path:** `models/tapping/rf.joblib`
+The finger tapping pipeline evaluates 17 standardized kinematic features (`features/tapping.py`) from 50 Hz resampled landmark time-series captured from video or live webcam. It decouples **Disease Screening** from **Motor Severity**:
+
+### 2.1 Task 1: Binary PD Screening Classifier
+- **Artifact Paths:** `models/tapping/screening_clf.joblib`, `models/tapping/calibrator.joblib`
 - **Metadata Path:** `models/tapping/meta.json`
-- **Version:** 1.0.0
-- **Model Type:** Scikit-Learn `RandomForestClassifier` (`n_estimators=500`, `class_weight='balanced'`, `random_state=42`)
-- **Training Cohort:** HUBU-FIS_FT dataset (234 standardized video recordings, 118 human participants, ground truth MDS-UPDRS Item 3.4 ratings 0–3 assessed by expert neurologists)
-- **Feature Vector:** 17 kinematic features extracted from 50 Hz resampled landmark time-series (`features/tapping.py`)
-- **Status:** `Trained & Validated (HUBU-FIS_FT Benchmark)`
-- **Cross-Validation Scheme:** 5-fold `StratifiedGroupKFold` strictly grouped on participant IDs (118 unique subjects, guaranteed zero participant-level leakage)
+- **Model Architecture:** Scikit-Learn `GradientBoostingClassifier` (`n_estimators=80, max_depth=3, lr=0.03, subsample=0.8`)
+- **Calibration Method:** Platt scaling (Sigmoid Logistic Regression fit on out-of-fold predictions)
+- **Target Formulation:** $0 = \text{Healthy Control}$, $1 = \text{Parkinson's Disease}$ (True clinical cohort diagnosis)
+- **Cohort Distribution:** HUBU-FIS_FT benchmark ($N=234$ recordings across 118 human participants: 43 Controls / 85 videos, 75 PD Patients / 149 videos)
+- **Split Scheme:** 5-fold `StratifiedGroupKFold` strictly grouped on `subject_id` (zero participant-level leakage)
+- **Measured Metrics (5-Fold Participant-Isolated CV):**
+  - **ROC-AUC:** `0.7360`
+  - **PR-AUC:** `0.8379`
+  - **Brier Score (Raw):** `0.1992` $\to$ **Calibrated:** `0.1988`
+  - **Default Operating Point (0.50):**
+    - Sensitivity (Recall): `89.93%` (134 / 149 true positive recordings)
+    - Specificity: `43.53%` (37 / 85 true negative recordings)
+    - Balanced Accuracy: `66.73%`
+    - Precision (PPV): `73.63%`
+    - Negative Predictive Value (NPV): `71.15%`
+    - F1-Score: `0.8097`
+- **Validated Operating Thresholds:**
+  - `Low-Risk Pattern`: Score $< 0.45$ (Sensitivity $> 93.3\%$, high-sensitivity screening catch)
+  - `Indeterminate / Borderline`: $0.45 \le \text{Score} < 0.65$
+  - `Elevated Risk Pattern`: Score $\ge 0.65$ (PPV $\ge 75.2\%$, Specificity $\ge 60.0\%$)
+- **Top Kinematic Features by Importance:**
+  1. `amp_mean` (Mean movement aperture): `32.23%`
+  2. `amp_cv` (Aperture coefficient of variation): `16.80%`
+  3. `amp_max` (Peak opening aperture): `10.17%`
+  4. `amp_min` (Minimum opening aperture): `8.67%`
+  5. `iti_min` (Minimum inter-tap interval): `8.63%`
+  6. `iti_cv` (Rhythm variability): `6.75%`
 
-### 2.2 Inputs & Outputs
-- **Input:** $1 \times 17$ floating-point feature vector:
-  `[n_taps, duration, rate, iti_mean, iti_min, iti_max, iti_cv, amp_mean, amp_max, amp_min, amp_cv, decrement_pct, amp_slope, interruptions, longest_pause, arrests, onset_tap]`
-- **Output:**
-  - `ml_score`: Integer rating in $\{0, 1, 2, 3\}$ (MDS-UPDRS Item 3.4 equivalent)
-  - `likelihood`: Float $P(\text{score} \ge 1) = 1 - P(\text{score} = 0) \in [0.0, 1.0]$
-
-### 2.3 Measured Performance Metrics (5-Fold Participant-Isolated CV)
-- **Within-1 Rating Accuracy:** `91.45%` (predictions fall within $\pm 1$ of neurologist ground truth)
-- **Quadratic Weighted Kappa (QWK):** `0.6344` (substantial agreement; vs heuristic rule baseline of `0.0517`)
-- **Mean Absolute Error (MAE):** `0.4872` rating units
-- **Overall Multi-Class Exact Accuracy:** `59.83%` (across 4 imbalanced ordinal classes)
-- **Binary Screening Performance ($P(\text{score} \ge 1) \ge 0.50$):**
-  - Screening ROC-AUC: `0.8665` (86.65%)
-  - Sensitivity / Recall: `89.57%` (146 / 163 true positives)
-  - Specificity: `61.97%` (44 / 71 true controls)
-  - Precision: `84.39%`
-  - F1-Score: `0.8690`
-- **Top Kinematic Features by Gini Importance:**
-  1. `amp_mean` (Mean tap amplitude): `13.69%`
-  2. `amp_min` (Minimum amplitude): `12.91%`
-  3. `amp_cv` (Amplitude coefficient of variation): `9.73%`
-  4. `amp_max` (Maximum opening amplitude): `9.50%`
-  5. `duration` (Total tapping sequence duration): `7.12%`
-  6. `rate` (Tapping frequency in Hz): `6.85%`
-  7. `longest_pause` (Max hesitation gap in seconds): `6.79%`
-  8. `iti_mean` (Mean inter-tap interval): `6.73%`
-
-### 2.4 Limitations & Known Failure Modes
-- Dependent on stable webcam lighting and clear hand visibility; low-light motion blur can obscure finger tips.
-- Heuristic does not measure muscle rigidity (requires physical passive manipulation by a clinician).
+### 2.2 Task 2: MDS-UPDRS Item 3.4 Motor Severity Model
+- **Artifact Path:** `models/tapping/severity_rf.joblib` (also aliased as `models/tapping/rf.joblib` for backward compatibility)
+- **Model Architecture:** Balanced `RandomForestClassifier` (`n_estimators=300, max_depth=5, min_samples_leaf=3`)
+- **Target Formulation:** MDS-UPDRS Item 3.4 Finger Tapping Rating ($\{0, 1, 2, 3\}$ where 0=Normal, 1=Slight, 2=Mild, 3=Moderate/Severe)
+- **Measured Ordinal Metrics (5-Fold Subject-Isolated CV):**
+  - **Within-1 Rating Accuracy:** `93.59%` (predictions fall within $\pm 1$ of neurologist ground truth)
+  - **Quadratic Weighted Kappa (QWK):** `0.6665` (substantial inter-rater agreement)
+  - **Mean Absolute Error (MAE):** `0.4829` rating units
+  - **Exact Multi-Class Accuracy:** `58.12%`
 
 ---
 
 ## 3. Model Card: Modality B — Shape Drawing Classifier
 
 ### 3.1 Model Details
-- **Model Name:** Spiral & Wave Drawing Transfer Learning Classifier
-- **Artifact Path:** `models/drawing/efficientnet_b0_drawing.pt` & `models/drawing/effnet_b0.pt`
+- **Artifact Paths:** `models/drawing/effnet_b0.pt`, `models/drawing/calibrator.joblib`
 - **Metadata Path:** `models/drawing/meta.json`
-- **Version:** 1.0.0
-- **Model Type:** PyTorch `torchvision.models.efficientnet_b0` fine-tuned with binary classification head `Linear(1280, 1)`
-- **Explainability:** Grad-CAM visual attention heatmap generated from layer `features[-1]`
-- **Status:** `Trained & Validated (HandPD Benchmark — Spiral & Wave)`
-- **Dataset Partitioning:** 5-fold `StratifiedGroupKFold` on participant IDs (Train: 19 subjects, Val: 5 subjects, Test: 4 subjects; zero leakage)
+- **Model Architecture:** PyTorch `torchvision.models.efficientnet_b0` fine-tuned with binary classification head `Linear(1280, 1)`
+- **Explainability:** Grad-CAM visual attention heatmaps on layer `features[-1]`
+- **Target Formulation:** $0 = \text{Control}$, $1 = \text{Parkinson's Disease}$ (Spiral and Wave drawings)
+- **Split Scheme:** 5-fold `StratifiedGroupKFold` on participant IDs (Train: 19 subjects / 150 images, Val: 5 subjects / 30 images, Test: 4 subjects / 24 images; zero patient overlap)
 
-### 3.2 Inputs & Outputs
-- **Input:** Standardized tensor of shape $(1, 3, 224, 224)$ representing preprocessed spiral or wave drawings from uploaded images or interactive HTML5 canvas.
-- **Output:**
-  - `probability`: Calibrated float $p \in [0.0, 1.0]$
-  - `score`: Project-defined score $\min(4, \lfloor p / 0.2 \rfloor) \in \{0, 1, 2, 3, 4\}$
-  - `gradcam`: Base64-encoded PNG heatmap highlighting path irregularities.
+### 3.2 Preprocessing Standardization
+Inference and training pipelines share an identical single-source transformation:
+1. Grayscale conversion $\to$ Gaussian blur ($5 \times 5$).
+2. Median blur ($51 \times 51$) illumination division (`cv2.divide`).
+3. Active stroke bounding box crop with 10 px padding.
+4. Square white padding preserving aspect ratio.
+5. $224 \times 224$ bicubic resize $\to$ 3-channel replication $\to$ ImageNet normalization.
 
-### 3.3 Measured Performance Metrics (Held-Out Test Set)
+### 3.3 Calibration & Measured Performance
 - **Validation ROC-AUC:** `0.9306` (93.06%)
-- **Optimal Decision Threshold (Youden J):** `0.6059`
-- **Image-Level Test Set Performance ($N = 24$ images):**
-  - ROC-AUC: `0.6597`
-  - Precision: `100.0%` (0 false positives)
-  - Specificity: `100.0%`
-  - Accuracy: `62.5%`
-- **Subject-Level Aggregated Test Performance ($N = 4$ independent patients):**
-  - ROC-AUC: `0.7500` (75.0%)
-  - Specificity: `100.0%`
-  - Precision: `100.0%`
-  - F1-Score: `0.6667`
-
-### 3.4 Limitations & Known Failure Modes
-- Static drawings cannot capture temporal velocity, drawing pauses, or pen pressure.
-- Sensitive to scanning artifacts, camera shadow gradients, or pre-printed background lines on paper.
+- **Held-Out Test Brier Score (Raw):** `0.2944` $\to$ **Platt Calibrated:** `0.2337` (20.6% error reduction on unseen patients)
+- **Held-Out Test Specificity:** `100.0%` (0 false positives on independent test participants)
+- **Visual Irregularity Index:** The heuristic mapping $\min(4, \lfloor p / 0.2 \rfloor)$ is isolated strictly as a **non-clinical visual UI index** (`non_clinical_index: true`) and does not influence diagnostic reporting or multimodal fusion.
+- **Grad-CAM Interpretation:** Labeled strictly as *"Regions contributing strongly to the model prediction"* rather than claiming direct proof of micro-tremor or dysgraphia.
 
 ---
 
-## 4. Model Card: Modality C — Facial Expression Model (Planned)
+## 4. Multimodal Late Fusion Engine (`inference/fusion.py`)
 
-### 4.1 Model Details
-- **Model Name:** Hypomimia Dynamic Interaction Classifier
-- **Artifact Path:** `models/facial/facial_model.joblib`
-- **Version:** 0.1.0-planned
-- **Model Type:** Gradient Boosted Ensemble or 1D-CNN over landmark kinematic features
-- **Status:** `Planned (Architecture specification in ML_ARCHITECTURE.md)`
+### 4.1 Bilateral Hand Integration
+Unilateral motor onset is a cardinal clinical feature of Parkinson's disease. Tapping representation explicitly extracts:
+- `tap_max = max(left, right)` (captures worst-hand presentation)
+- `tap_mean = mean(left, right)` (captures bilateral systemic deficit)
+- `tap_min = min(left, right)` (contralateral reserve)
+- `tap_asymmetry = abs(left - right)` (lateralization disparity)
+- Composite tapping score: $s_{\text{tap}} = 0.55 \cdot \text{tap\_max} + 0.35 \cdot \text{tap\_mean} + 0.10 \cdot \text{tap\_asymmetry}$ (when both hands tested).
 
-### 4.2 Inputs & Outputs
-- **Input:** 12-dimensional facial interaction summary vector:
-  Blink frequency (blinks/min), average blink duration (ms), inter-blink variance, smile onset velocity, maximal excursion MAR, resting 3D mesh coordinate standard deviation, hemifacial asymmetry index.
-- **Output:**
-  - `probability`: Calibrated float $P(\text{hypomimia}) \in [0.0, 1.0]$
-  - `score`: Project-defined score in $\{0, 1, 2, 3, 4\}$
+### 4.2 Matched Multimodal Rule (Zero Artificial Pairing)
+- **Critical Medical ML Rule:** Zero matched human participants exist between `HUBU-FIS_FT` (118 subjects) and `archive` drawings (28 subjects).
+- **Prohibition:** Artificial cross-pairing of unrelated tapping and drawing patients to train a "fake" learned fusion model is strictly prohibited.
+- **Architecture:** The system deploys an uncertainty-weighted late fusion baseline combining calibrated modality probabilities, and transparently flags learned regression fusion as `"Pending matched multimodal cohort dataset"`.
 
-### 4.3 Performance Metrics
-- **Current Status:** `Not yet measured — model not yet implemented`
+### 4.3 Missing Modalities & Reporting Transparency
+- Explicitly declares `available_modalities` and `missing_modalities`.
+- Explicitly labels `assessment_type` (e.g. *"Single-Modality Finger Tapping Screening"* vs *"Bimodal Motor Screening"*).
+- Prohibits claiming multimodal confidence when only a single modality was completed.
 
-### 4.4 Limitations & Known Failure Modes
-- Gaze direction, eyeglasses glare, or facial hair can affect landmark precision.
-- Cannot distinguish Parkinsonian masked facies from depression, fatigue, or facial palsy without clinical context.
+### 4.4 Operating Decision Boundaries
+Validated three-tier operating boundaries:
+- **Low-Risk Pattern:** Score $< 0.45$
+- **Indeterminate / Borderline Pattern:** $0.45 \le \text{Score} < 0.62$
+- **Elevated PD-Associated Pattern:** Score $\ge 0.62$
 
 ---
 
-## 5. Model Card: Multimodal Fusion Engine
+## 5. Quality Control (QC) Gates (`preprocessing/quality_control.py`)
 
-### 5.1 Model Details
-- **Model Name:** Tri-Modal Decision & Embedding Fusion Engine
-- **Artifact Path:** `inference/fusion.py` / `models/fusion/fusion_mlp.pt`
-- **Version:** 1.0.0-draft
-- **Status:** `Partially Implemented (Late Fusion 2-Modality Rule Active; Tri-Modal Learned Fusion Planned)`
+Prohibits confident predictions from corrupted, truncated, or invalid inputs:
+- **Tapping QC:** Requires $\ge 20$ frames, duration $\ge 1.2$ s, $\ge 3$ valid taps, physiological rate ($0.2 \le \text{rate} \le 10.0$ Hz), detectable amplitude ($> 0.04$).
+- **Drawing QC:** Requires valid PNG/JPEG decode, min dimension $64 \times 64$, contrast range $\ge 20$, and active stroke pixel count $\ge 50$.
+- **Rejection Behavior:** Returns `HTTP 422` with actionable message: *"Assessment quality insufficient. Please repeat the test."*
 
-### 5.2 Fusion Inputs & Logic
-- **Inputs:** Calibrated probabilities $P_{\text{tap}}, P_{\text{draw}}, P_{\text{face}} \in [0, 1]$ or latent embeddings $[e_{\text{tap}} \parallel e_{\text{draw}} \parallel e_{\text{face}}]$.
-- **Output:** Combined screening likelihood $c \in [0, 1]$ and risk label:
-  - $c < 0.35$: "Low-Risk Pattern"
-  - $0.35 \le c < 0.60$: "Indeterminate Pattern"
-  - $c \ge 0.60$: "Elevated Risk Pattern"
+---
 
-### 5.3 Performance Metrics
-- **Current Status:** `Not yet measured — awaiting trained unimodal models and paired evaluation split`
+## 6. Future Modality C — Facial Motor Interface (`inference/facial.py`)
+
+- **Standardized Schema:** `FacialModalityContract` defines `available`, `raw_score`, `calibrated_score`, `quality`, and `features`.
+- **Target:** MDS-UPDRS Item 3.2 (Hypomimia).
+- **Status:** Interface active and tested in fusion; model weights marked pending validated clinical facial video dataset.

@@ -18,13 +18,37 @@ button.sec{background:transparent;border:1px solid var(--bd);cursor:pointer}butt
 .big{font-size:42px;font-weight:700;text-align:center;padding:10px}.warn{color:var(--warn)}.mut{color:var(--mut)}
 canvas{width:100%;height:180px;border:1px solid var(--bd);border-radius:8px}video{width:100%;max-width:420px;border-radius:8px;transform:scaleX(-1);background:#000}
 img{max-width:100%;border-radius:8px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.wrap{position:relative;max-width:420px;width:100%}.wrap video{width:100%;display:block}#ov{position:absolute;left:0;top:0;width:100%;height:100%;transform:scaleX(-1);border:0;border-radius:8px}
+.badge-elevated{background:rgba(239,68,68,0.12);color:#dc2626;border:1px solid rgba(239,68,68,0.3);padding:3px 10px;border-radius:999px;font-weight:600;font-size:12px;display:inline-flex;align-items:center;gap:4px}
+.badge-moderate{background:rgba(245,158,11,0.12);color:#d97706;border:1px solid rgba(245,158,11,0.3);padding:3px 10px;border-radius:999px;font-weight:600;font-size:12px;display:inline-flex;align-items:center;gap:4px}
+.badge-normal{background:rgba(22,163,74,0.12);color:#16a34a;border:1px solid rgba(22,163,74,0.3);padding:3px 10px;border-radius:999px;font-weight:600;font-size:12px;display:inline-flex;align-items:center;gap:4px}
+.report-container{border:1px solid var(--bd);border-radius:12px;background:var(--card);padding:22px;margin-top:14px;box-shadow:0 1px 4px rgba(0,0,0,0.04)}
+.reason-card{border:1px solid var(--bd);border-radius:8px;padding:12px 14px;background:var(--bg);margin-bottom:10px}
+.reason-card.sev-elevated{border-left:5px solid #ef4444}
+.reason-card.sev-moderate{border-left:5px solid #f59e0b}
+.reason-card.sev-normal{border-left:5px solid #22c55e}
+@media print{
+  body{background:#fff!important;color:#000!important}
+  header,#panelTapCam,#panelTapVideo,#panelDraw,#panelUpload,#tapres,#drresSection,button,select,input,.tab-btn{display:none!important}
+  .card{border:none!important;box-shadow:none!important;padding:0!important}
+  .report-container{border:1px solid #333!important;box-shadow:none!important;margin:0!important;padding:16px!important}
+}
 footer{padding:20px;text-align:center;color:var(--mut);font-size:13px}
 </style></head><body>
-<header><h1>Parkinson's AI Screening <span class="mut" style="font-size:13px">research / educational use only</span> <span style="font-size:12px;background:#16a34a;color:#fff;border-radius:6px;padding:2px 8px">v8 - Interactive Board & Caliper</span></h1></header>
+<header><h1>Parkinson's AI Screening <span class="mut" style="font-size:13px">research / educational use only</span> <span style="font-size:12px;background:#16a34a;color:#fff;border-radius:6px;padding:2px 8px">v9 - Video Upload & Clinical Reports</span></h1></header>
 <main>
 <div class="card row"><label>Patient/Session ID <input id="sid" value=""></label><span id="stat" class="mut"></span></div>
 
-<div class="card"><h2>1. Finger Tapping</h2>
+<div class="card">
+<div class="row" style="align-items:center;justify-content:space-between">
+  <h2 style="margin:0">1. Finger Tapping Assessment</h2>
+  <div class="row" style="gap:6px">
+    <button id="tapModeCam" class="tab-btn active" type="button">Live Camera</button>
+    <button id="tapModeVideo" class="tab-btn" type="button">Upload Video</button>
+  </div>
+</div>
+
+<!-- Mode 1: Live Camera (Default) -->
+<div id="panelTapCam" style="margin-top:14px">
 <div class="row">
 <label>Mode <select id="mode"><option value="auto">One hand (left/right auto-detected)</option><option value="both">Both hands together</option><option value="manual_left">Manual: LEFT hand (I choose)</option><option value="manual_right">Manual: RIGHT hand (I choose)</option></select></label>
 <label>Target taps <input id="target" type="number" min="0" value="10" style="width:80px"></label>
@@ -51,6 +75,32 @@ footer{padding:20px;text-align:center;color:var(--mut);font-size:13px}
 <div class="mut" style="font-size:13px">Live taps &mdash; Left: <b id="liveL">0</b> &nbsp; Right: <b id="liveR">0</b> &nbsp; <span id="seen"></span></div>
 </div>
 </div>
+</div>
+
+<!-- Mode 2: Video Upload -->
+<div id="panelTapVideo" style="margin-top:14px;display:none">
+  <div class="row" style="gap:20px;align-items:flex-start">
+    <div style="flex:1;min-width:260px;display:flex;flex-direction:column;gap:10px">
+      <p style="margin:0;font-weight:600">Upload a pre-recorded tapping video file (.mp4, .mov, .webm, .avi)</p>
+      <p class="mut" style="font-size:12px;margin:0">MediaPipe will extract 21 3D hand landmarks and compute 17-D kinematic parameters identical to clinical benchmarks.</p>
+      <div class="row">
+        <input type="file" id="tapVideoFile" accept="video/mp4,video/quicktime,video/webm,video/avi,.mp4,.mov,.MOV,.webm,.avi">
+      </div>
+      <div class="row" style="gap:10px">
+        <label>Hand <select id="tapVideoHand"><option value="auto">Auto-detect from video</option><option value="right">Right Hand</option><option value="left">Left Hand</option></select></label>
+        <label>Target taps <input id="tapVideoTarget" type="number" min="0" value="10" style="width:80px"></label>
+        <label>Hand scale <select id="tapVideoPalmCm"><option value="8.5">Medium (8.5 cm)</option><option value="7.5">Small (7.5 cm)</option><option value="9.5">Large (9.5 cm)</option></select></label>
+      </div>
+      <button class="p" id="btnAnalyzeTapVideo" style="max-width:200px">Analyze Video</button>
+      <div id="tapVideoStatus" style="font-size:13px" class="mut"></div>
+    </div>
+    <div style="max-width:320px;width:100%">
+      <div style="font-size:12px;font-weight:600;color:var(--mut);margin-bottom:6px">Video Preview</div>
+      <video id="tapVideoPlayer" controls playsinline style="width:100%;max-height:210px;border-radius:8px;border:1px solid var(--bd);background:#000;display:none"></video>
+    </div>
+  </div>
+</div>
+
 <div id="tapres"></div></div>
 
 <div class="card">
@@ -122,7 +172,16 @@ footer{padding:20px;text-align:center;color:var(--mut);font-size:13px}
 </div>
 </div>
 
-<div class="card"><h2>3. Combined Assessment</h2><button class="p" id="fin">Compute final result</button><div id="finres"></div></div>
+<div class="card" id="cardReport">
+  <div class="row" style="align-items:center;justify-content:space-between">
+    <h2 style="margin:0">3. Multimodal Screening Report</h2>
+    <div class="row" style="gap:8px">
+      <button class="p" id="fin">Generate Clinical Report</button>
+    </div>
+  </div>
+  <p class="mut" style="font-size:13px;margin:6px 0 14px">Synthesizes Finger Tapping kinematics (HUBU-FIS_FT) and Shape Drawing visuo-spatial analysis (HandPD) into an explainable clinical screening summary with objective reasons.</p>
+  <div id="finres"></div>
+</div>
 </main>
 <footer id="disc"></footer>
 <script type="module">
@@ -415,12 +474,31 @@ function render(r,hand,target){
  const f=r.features,H=hand[0].toUpperCase()+hand.slice(1);const el=document.createElement("div");
  const meanCm=f.amp_mean_cm?f.amp_mean_cm.toFixed(1)+" cm":(f.amp_mean*userPalmCm).toFixed(1)+" cm";
  const maxCm=f.amp_max_cm?f.amp_max_cm.toFixed(1)+" cm":(f.amp_max*userPalmCm).toFixed(1)+" cm";
- el.innerHTML=`<h3>${H} hand</h3><div class="grid">${K(f.n_taps+(target?" / "+target:""),"Taps detected")+K(f.duration.toFixed(2)+" s","Duration")+K(f.rate.toFixed(2)+"/s","Tapping rate")+
+ const rate=f.rate||0,dec=f.decrement_pct||0,cv=f.iti_cv||0,arr=f.arrests||0,pauses=f.interruptions||0;
+
+ let speedBadge = rate < 2.0 ? `<span class="badge-elevated">Marked Slowing (< 2.0 Hz)</span>` : (rate < 2.8 ? `<span class="badge-moderate">Moderate Slowing</span>` : `<span class="badge-normal">Normal Cadence</span>`);
+ let decBadge = dec >= 28 ? `<span class="badge-elevated">High Fatigue (>= 28%)</span>` : (dec >= 16 ? `<span class="badge-moderate">Mild Decay</span>` : `<span class="badge-normal">Stable Aperture</span>`);
+ let rhythmBadge = (arr >= 1 || cv >= 0.25) ? `<span class="badge-elevated">Dysrhythmic / Pauses</span>` : (cv >= 0.18 ? `<span class="badge-moderate">Mild Irregularity</span>` : `<span class="badge-normal">Steady Periodicity</span>`);
+
+ el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px"><h3 style="margin:0">${H} Hand Assessment</h3><span class="mut" style="font-size:12px">Source: ${r.source === 'video' ? 'Uploaded Video File' : 'Live Camera'}</span></div>
+ <div class="grid" style="margin-top:10px">${K(f.n_taps+(target?" / "+target:""),"Taps detected")+K(f.duration.toFixed(2)+" s","Duration")+K(f.rate.toFixed(2)+"/s","Tapping rate")+
  K(`${meanCm} <small class="mut">(${f.amp_mean.toFixed(2)} units)</small>`,"Mean tap amplitude")+K(maxCm,"Peak aperture")+K(f.decrement_pct.toFixed(0)+"%","Amplitude decrement")+K(f.interruptions,"Interruptions")+K(f.longest_pause.toFixed(2)+" s","Longest pause")+
- K(r.rule_score+" / 4","AI Finger Tapping Motor Score (rule-based)")+K(r.ml_score===null?"model not trained":r.ml_score+" / 3+","ML score (first 10 taps)")+K(r.likelihood===null?"&mdash;":(r.likelihood*100).toFixed(0)+"%","Motor-pattern likelihood")}</div>
+ K(r.rule_score+" / 4","Heuristic Motor Score (rule-based)")+K(r.motor_impairment_score != null ? r.motor_impairment_score+" / 3" : (r.ml_score===null?"model not trained":r.ml_score+" / 3"),"MDS-UPDRS Motor Severity (Item 3.4)")+K(r.screening_score != null ? (r.screening_score*100).toFixed(0)+"%" : (r.likelihood===null?"&mdash;":(r.likelihood*100).toFixed(0)+"%"),"Screening Score (Calibrated)")}</div>
+ 
+ <div style="background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-top:12px">
+   <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--tx);letter-spacing:0.5px;margin-bottom:8px">Kinematic Findings & Clinical Rationale (${H} Hand)</div>
+   <div class="row" style="gap:8px;margin-bottom:10px">${speedBadge} ${decBadge} ${rhythmBadge}</div>
+   <ul style="margin:0;padding-left:18px;font-size:13px;display:flex;flex-direction:column;gap:6px">
+     <li><b>Tapping Cadence:</b> Rate of ${rate.toFixed(1)} taps/sec ${rate < 2.8 ? "reflects motor slowing and voluntary hesitation typical of bradykinesia." : "is well maintained within healthy voluntary limits (>= 2.8 Hz)."}</li>
+     <li><b>Amplitude Maintenance:</b> ${dec >= 28 ? `Aperture decayed by <b>${dec.toFixed(0)}%</b> across tapping cycles (progressive fatigue characteristic of basal ganglia motor dysfunction).` : `Finger opening amplitude remained stable with only ${dec.toFixed(0)}% decay.`}</li>
+     <li><b>Rhythm & Pauses:</b> ${arr > 0 ? `Detected <b>${arr} motor arrest / freeze episode(s)</b> (>2.0x median interval) and ${pauses} hesitations.` : (pauses > 0 ? `Observed ${pauses} hesitation pauses.` : "Taps executed with uniform cadence and no motor arrests.")}</li>
+     <li><b>Validated Machine Learning:</b> Predicted MDS-UPDRS Item 3.4 motor severity rating <b>${r.motor_impairment_score != null ? r.motor_impairment_score : r.ml_score} / 3</b> (PD-associated screening score: <b>${r.screening_score != null ? (r.screening_score*100).toFixed(0)+'%' : (r.likelihood*100).toFixed(0)+'%'}</b>).</li>
+   </ul>
+ </div>
+
  ${r.complete?"":'<p class="warn">Target not reached / too few taps: consider repeating the test.</p>'}
- <p class="mut">Tap number vs amplitude (% of tap 1)</p><canvas id="a_${hand}"></canvas><p class="mut">Inter-tap intervals (s)</p><canvas id="i_${hand}"></canvas><p class="mut">Detected signal (red = taps)</p><canvas id="s_${hand}"></canvas>
- <p class="mut">Project-defined score, not an official MDS-UPDRS score.</p>`;$("tapres").appendChild(el);
+ <p class="mut" style="margin-top:12px">Tap number vs amplitude (% of tap 1)</p><canvas id="a_${hand}"></canvas><p class="mut">Inter-tap intervals (s)</p><canvas id="i_${hand}"></canvas><p class="mut">Detected signal (red = taps)</p><canvas id="s_${hand}"></canvas>
+ <p class="mut" style="font-size:12px">Project-defined screening score, not an official clinical diagnostic rating.</p>`;$("tapres").appendChild(el);
  plot($("a_"+hand),r.amp_pct,"%");plot($("i_"+hand),r.iti,"s");const p=plot($("s_"+hand),r.signal.y,"thumb-index distance (hand units)",r.signal.t);
  if(p)r.signal.peaks_t.forEach(t=>{const i=r.signal.t.findIndex(q=>q>=t);if(i>=0){p.x.fillStyle="#dc2626";p.x.beginPath();p.x.arc(p.X(t),p.Y(r.signal.y[i]),7,0,7);p.x.fill()}})}
 
@@ -456,6 +534,62 @@ for(const hand of hands){const rr=await fetch("/api/tapping",{method:"POST",head
  const r=await rr.json();if(!rr.ok)throw new Error(hand+": "+r.detail);render(r,hand,target)}
 $("msg").textContent="Done"}catch(e){if(s)s.getTracks().forEach(t=>t.stop());$("msg").textContent="Error";$("tapres").innerHTML=`<p class="warn">${e.message}</p>`}
 $("go").disabled=false;$("stop").disabled=true};
+
+// --- Video Upload Mode for Finger Tapping ---
+$("tapModeCam").onclick = () => {
+  $("tapModeCam").className = "tab-btn active";
+  $("tapModeVideo").className = "tab-btn";
+  $("panelTapCam").style.display = "block";
+  $("panelTapVideo").style.display = "none";
+};
+$("tapModeVideo").onclick = () => {
+  $("tapModeVideo").className = "tab-btn active";
+  $("tapModeCam").className = "tab-btn";
+  $("panelTapCam").style.display = "none";
+  $("panelTapVideo").style.display = "block";
+  if (pv) { pv = false; resetPreviewUI(); }
+};
+
+$("tapVideoFile").onchange = e => {
+  const f = e.target.files[0];
+  if (f) {
+    const url = URL.createObjectURL(f);
+    $("tapVideoPlayer").src = url;
+    $("tapVideoPlayer").style.display = "block";
+    $("tapVideoStatus").textContent = `Selected: ${f.name} (${(f.size / (1024*1024)).toFixed(1)} MB)`;
+  }
+};
+
+$("btnAnalyzeTapVideo").onclick = async () => {
+  const f = $("tapVideoFile").files[0];
+  if (!f) return alert("Please select a video file first.");
+  $("btnAnalyzeTapVideo").disabled = true;
+  $("btnAnalyzeTapVideo").textContent = "Analyzing Video...";
+  $("tapVideoStatus").innerHTML = `<span style="color:var(--ac)">⏳ Extracting hand landmarks and analyzing video frames (this may take 5-15 seconds)...</span>`;
+  $("tapres").innerHTML = "";
+
+  try {
+    const fd = new FormData();
+    fd.append("session_id", $("sid").value);
+    fd.append("hand", $("tapVideoHand").value);
+    fd.append("target", $("tapVideoTarget").value || 10);
+    fd.append("palm_cm", parseFloat($("tapVideoPalmCm").value) || userPalmCm);
+    fd.append("file", f);
+
+    const resp = await fetch("/api/tapping/video", { method: "POST", body: fd });
+    const r = await resp.json();
+    if (!resp.ok) throw new Error(r.detail || "Video analysis failed");
+
+    $("tapVideoStatus").innerHTML = `<span style="color:var(--ok)">✓ Video analysis complete (${r.hand.toUpperCase()} hand evaluated)</span>`;
+    render(r, r.hand, parseInt($("tapVideoTarget").value) || 10);
+  } catch (err) {
+    $("tapVideoStatus").innerHTML = `<span style="color:var(--warn)">Error: ${err.message}</span>`;
+    $("tapres").innerHTML = `<p class="warn">${err.message}</p>`;
+  } finally {
+    $("btnAnalyzeTapVideo").disabled = false;
+    $("btnAnalyzeTapVideo").textContent = "Analyze Video";
+  }
+};
 
 // --- Interactive Drawing Board & Reference Shapes ---
 let currentInputMode = "draw";
@@ -687,9 +821,22 @@ $("btnAnalyzeDraw").onclick = async () => {
   $("prev").src = dCanvas.toDataURL("image/png");
   $("gc").style.display = "inline-block";
   $("gc").src = "data:image/png;base64," + r.gradcam;
+
+  const isHigh = r.probability >= 0.60;
+  const isMod = r.probability >= 0.35 && r.probability < 0.60;
+  const badge = isHigh ? `<span class="badge-elevated">Elevated Tremor / Dysgraphia</span>` : (isMod ? `<span class="badge-moderate">Borderline Irregularity</span>` : `<span class="badge-normal">Smooth Morphology</span>`);
+
   $("drres").innerHTML = `<div class="grid">
-   <div class="k"><b>${(r.probability * 100).toFixed(0)}%</b><span>PD-pattern likelihood</span></div>
-   <div class="k"><b>${r.score} / 4</b><span>AI Drawing Motor Score (project-defined, not clinical)</span></div>
+   <div class="k"><b>${((r.drawing_model_score != null ? r.drawing_model_score : r.probability) * 100).toFixed(0)}%</b><span>Drawing Screening Score (Calibrated)</span></div>
+   <div class="k"><b>${r.visual_irregularity_index != null ? r.visual_irregularity_index : r.score} / 4</b><span>Visual Irregularity Index (Non-Clinical Display)</span></div>
+  </div>
+  <div style="background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-top:12px">
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--tx);letter-spacing:0.5px;margin-bottom:8px">Visuomotor Findings & Grad-CAM Rationale (${r.kind === 'spiral' ? 'Spiral' : 'Wave'})</div>
+    <div class="row" style="gap:8px;margin-bottom:8px">${badge}</div>
+    <p style="margin:0 0 6px;font-size:13px;line-height:1.4">
+      ${isHigh ? "Convolutional neural network identified significant trajectory oscillations and stroke unevenness. Grad-CAM visual attention highlights image regions contributing strongly to the model prediction." : (isMod ? "Mild stroke deviation or boundary unevenness was detected. Findings fall in an indeterminate screening range." : "Stroke trajectory exhibits smooth, continuous curvature with regular spacing and absence of prominent motor tremor.")}
+    </p>
+    <div class="mut" style="font-size:11px">Model: EfficientNet-B0 fine-tuned on HandPD Spiral & Wave drawings with Platt probability calibration.</div>
   </div>
   <p class="mut" style="font-size:12px;margin-top:8px">Left: your drawing. Right: Grad-CAM attention heatmap. The current model analyzes the completed drawing image. Trajectory data is recorded separately for future temporal analysis (speed, pauses, stroke dynamics).</p>`;
 
@@ -739,9 +886,22 @@ $("an").onclick = async () => {
   $("drresSection").style.display = "block";
   $("gc").style.display = "inline-block";
   $("gc").src = "data:image/png;base64," + r.gradcam;
+
+  const isHigh = r.probability >= 0.60;
+  const isMod = r.probability >= 0.35 && r.probability < 0.60;
+  const badge = isHigh ? `<span class="badge-elevated">Elevated Tremor / Dysgraphia</span>` : (isMod ? `<span class="badge-moderate">Borderline Irregularity</span>` : `<span class="badge-normal">Smooth Morphology</span>`);
+
   $("drres").innerHTML = `<div class="grid">
-   <div class="k"><b>${(r.probability * 100).toFixed(0)}%</b><span>PD-pattern likelihood</span></div>
-   <div class="k"><b>${r.score} / 4</b><span>AI Drawing Motor Score (project-defined, not clinical)</span></div>
+   <div class="k"><b>${((r.drawing_model_score != null ? r.drawing_model_score : r.probability) * 100).toFixed(0)}%</b><span>Drawing Screening Score (Calibrated)</span></div>
+   <div class="k"><b>${r.visual_irregularity_index != null ? r.visual_irregularity_index : r.score} / 4</b><span>Visual Irregularity Index (Non-Clinical Display)</span></div>
+  </div>
+  <div style="background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-top:12px">
+    <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:var(--tx);letter-spacing:0.5px;margin-bottom:8px">Visuomotor Findings & Grad-CAM Rationale (${r.kind === 'spiral' ? 'Spiral' : 'Wave'})</div>
+    <div class="row" style="gap:8px;margin-bottom:8px">${badge}</div>
+    <p style="margin:0 0 6px;font-size:13px;line-height:1.4">
+      ${isHigh ? "Convolutional neural network identified significant trajectory oscillations and stroke unevenness. Grad-CAM visual attention highlights image regions contributing strongly to the model prediction." : (isMod ? "Mild stroke deviation or boundary unevenness was detected. Findings fall in an indeterminate screening range." : "Stroke trajectory exhibits smooth, continuous curvature with regular spacing and absence of prominent motor tremor.")}
+    </p>
+    <div class="mut" style="font-size:11px">Model: EfficientNet-B0 fine-tuned on HandPD Spiral & Wave drawings with Platt probability calibration.</div>
   </div>
   <p class="mut" style="font-size:12px;margin-top:8px">Left: uploaded image. Right: Grad-CAM attention heatmap. Uploaded static images cannot provide drawing speed or pause information.</p>`;
  } catch (err) {
@@ -755,6 +915,159 @@ $("an").onclick = async () => {
 initDrawingCanvas();
 updateReferenceShape();
 
-$("fin").onclick=async()=>{const r=await (await fetch("/api/final/"+$("sid").value)).json();const p=v=>v==null?"n/a":(v*100).toFixed(0)+"%";
-$("finres").innerHTML=r.combined==null?`<p class="warn">${r.label}</p>`:`<div class="grid"><div class="k"><b>${p(r.tapping)}</b><span>Finger tapping</span></div><div class="k"><b>${p(r.drawing)}</b><span>Drawing</span></div><div class="k"><b>${p(r.combined)}</b><span>Combined</span></div></div><div class="big">${r.label}</div><p class="mut">${r.note}</p>`};
+function renderComprehensiveReport(r) {
+  if (r.combined == null) {
+    $("finres").innerHTML = `<p class="warn">${r.label}</p>`;
+    return;
+  }
+  const pct = v => v == null ? "N/A" : (v * 100).toFixed(0) + "%";
+  
+  let riskBadge = `<span class="badge-normal" style="font-size:13px;padding:5px 14px">🟢 Low-Risk Pattern</span>`;
+  let riskBorder = "#22c55e";
+  if (r.risk_level === "elevated") {
+    riskBadge = `<span class="badge-elevated" style="font-size:13px;padding:5px 14px">🔴 Elevated Risk Pattern</span>`;
+    riskBorder = "#ef4444";
+  } else if (r.risk_level === "indeterminate") {
+    riskBadge = `<span class="badge-moderate" style="font-size:13px;padding:5px 14px">🟡 Indeterminate Pattern</span>`;
+    riskBorder = "#f59e0b";
+  }
+
+  let reasonsHtml = "";
+  if (r.reasons && r.reasons.length) {
+    reasonsHtml = r.reasons.map(item => {
+      const sevClass = item.severity === 'elevated' ? 'sev-elevated' : (item.severity === 'moderate' ? 'sev-moderate' : 'sev-normal');
+      const sevBadge = item.severity === 'elevated' ? '<span class="badge-elevated">Elevated Finding</span>' : (item.severity === 'moderate' ? '<span class="badge-moderate">Moderate Finding</span>' : '<span class="badge-normal">Normal Range</span>');
+      return `
+        <div class="reason-card ${sevClass}">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <span style="font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase">${item.modality} · ${item.category}</span>
+            ${sevBadge}
+          </div>
+          <div style="font-size:14px;font-weight:700;color:var(--tx);margin-bottom:4px">${item.finding}</div>
+          <div style="font-size:13px;color:var(--mut);line-height:1.4">${item.rationale}</div>
+        </div>
+      `;
+    }).join("");
+  } else {
+    reasonsHtml = `<p class="mut" style="font-size:13px">No abnormal kinematic or visuomotor signs recorded.</p>`;
+  }
+
+  let asymHtml = "";
+  if (r.findings && r.findings.asymmetry && r.findings.asymmetry.detected) {
+    const as = r.findings.asymmetry;
+    asymHtml = `
+      <div style="background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.25);border-radius:10px;padding:14px;margin-bottom:14px">
+        <div style="font-size:12px;font-weight:700;color:#dc2626;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">⚠️ Bilateral Motor Asymmetry Detected</div>
+        <p style="margin:0;font-size:13px">Dominant impairment observed on the <b>${as.worse_hand} Hand</b> (disparity of ${as.difference_pct}%). Lateralized asymmetry is a prominent diagnostic indicator of early idiopathic Parkinson's disease.</p>
+      </div>
+    `;
+  }
+
+  let recsHtml = "";
+  if (r.recommendations && r.recommendations.length) {
+    recsHtml = `<ul style="margin:8px 0 0;padding-left:20px;font-size:13px;display:flex;flex-direction:column;gap:6px">
+      ${r.recommendations.map(rec => `<li>${rec}</li>`).join("")}
+    </ul>`;
+  }
+
+  const reportId = "REP-" + Date.now().toString(36).toUpperCase();
+  const dateStr = new Date().toLocaleString();
+
+  $("finres").innerHTML = `
+    <div class="report-container" id="reportContainer" style="border-top:6px solid ${riskBorder}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--bd);padding-bottom:14px;margin-bottom:16px">
+        <div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--ac);letter-spacing:0.8px">Clinical Motor Screening Report</div>
+          <h2 style="margin:4px 0 2px;font-size:22px">Parkinson's AI Multimodal Screening Report</h2>
+          <div class="mut" style="font-size:12px">Session: <b>${$("sid").value}</b> · Report ID: <b>${reportId}</b> · Date: <b>${dateStr}</b></div>
+        </div>
+        <div class="row" style="gap:8px">
+          <button class="sec" id="btnCopyReport" type="button" style="font-size:12px;padding:6px 12px">📋 Copy Summary</button>
+          <button class="p" id="btnPrintReport" type="button" style="font-size:12px;padding:6px 12px">🖨️ Print / Save PDF</button>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:16px">
+        <div style="flex:1;min-width:240px">
+          <div style="margin-bottom:8px">${riskBadge}</div>
+          <div style="font-size:14px;font-weight:600;color:var(--tx);margin-bottom:4px">Executive Clinical Summary</div>
+          <div style="font-size:13px;color:var(--tx);line-height:1.5">${r.executive_summary}</div>
+        </div>
+        <div style="text-align:center;padding:10px 20px;border-left:1px solid var(--bd)">
+          <div class="mut" style="font-size:12px;text-transform:uppercase;font-weight:600">Combined AI Index</div>
+          <div style="font-size:38px;font-weight:800;color:var(--tx);line-height:1.1">${pct(r.combined)}</div>
+          <div class="mut" style="font-size:11px">${r.assessment_type || 'Late Fusion'}</div>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-bottom:16px">
+        <div class="k"><b style="font-size:24px">${pct(r.tapping)}</b><span>Finger Tapping Screening Score (Calibrated)</span></div>
+        <div class="k"><b style="font-size:24px">${pct(r.drawing)}</b><span>Shape Drawing Score (Calibrated)</span></div>
+        <div class="k"><b style="font-size:24px">${pct(r.combined)}</b><span>Composite Screening Index</span></div>
+      </div>
+
+      ${asymHtml}
+
+      <div style="margin-bottom:16px">
+        <h3 style="font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:6px">
+          <span>🔍</span> Objective Kinematic & Visuomotor Reasons
+        </h3>
+        <div>${reasonsHtml}</div>
+      </div>
+
+      <div style="background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:16px">
+        <div style="font-size:13px;font-weight:700;color:var(--tx);text-transform:uppercase;letter-spacing:0.5px">Recommended Clinical Next Steps</div>
+        ${recsHtml}
+      </div>
+
+      <div class="mut" style="font-size:11px;border-top:1px solid var(--bd);padding-top:12px;line-height:1.4">
+        <b>Regulatory Notice:</b> ${r.disclaimer || st.disclaimer}
+      </div>
+    </div>
+  `;
+
+  $("btnPrintReport").onclick = () => window.print();
+  $("btnCopyReport").onclick = () => {
+    let summaryText = `PARKINSON'S AI MULTIMODAL MOTOR SCREENING REPORT\n`;
+    summaryText += `Session ID: ${$("sid").value}\nDate: ${dateStr}\nReport ID: ${reportId}\n`;
+    summaryText += `----------------------------------------\n`;
+    summaryText += `OVERALL STATUS: ${r.label}\n`;
+    summaryText += `Combined AI Screening Likelihood: ${pct(r.combined)}\n`;
+    summaryText += `Finger Tapping: ${pct(r.tapping)} | Drawing: ${pct(r.drawing)}\n\n`;
+    summaryText += `EXECUTIVE SUMMARY:\n${r.executive_summary}\n\n`;
+    summaryText += `OBJECTIVE REASONS & FINDINGS:\n`;
+    if (r.reasons) {
+      r.reasons.forEach((re, idx) => {
+        summaryText += `${idx+1}. [${re.severity.toUpperCase()}] ${re.category} (${re.modality}): ${re.finding}\n   -> Rationale: ${re.rationale}\n`;
+      });
+    }
+    summaryText += `\nRECOMMENDATIONS:\n`;
+    if (r.recommendations) {
+      r.recommendations.forEach(rec => { summaryText += `- ${rec}\n`; });
+    }
+    summaryText += `\n${r.disclaimer || st.disclaimer}\n`;
+
+    navigator.clipboard.writeText(summaryText).then(() => {
+      $("btnCopyReport").textContent = "✓ Copied!";
+      setTimeout(() => { $("btnCopyReport").textContent = "📋 Copy Summary"; }, 2500);
+    }).catch(() => {
+      alert("Failed to copy to clipboard.");
+    });
+  };
+}
+
+$("fin").onclick = async () => {
+  $("fin").disabled = true;
+  $("fin").textContent = "Generating Clinical Report...";
+  try {
+    const resp = await fetch("/api/final/" + $("sid").value);
+    const r = await resp.json();
+    renderComprehensiveReport(r);
+  } catch (err) {
+    $("finres").innerHTML = `<p class="warn">Failed to generate report: ${err.message}</p>`;
+  } finally {
+    $("fin").disabled = false;
+    $("fin").textContent = "Generate Clinical Report";
+  }
+};
 </script></body></html>

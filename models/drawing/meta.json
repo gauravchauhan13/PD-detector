@@ -47,5 +47,21 @@
     "train": 19,
     "val": 5,
     "test": 4
+  },
+  "calibration": {
+    "method": "Platt scaling (LogisticRegression on val split logits)",
+    "val_brier_raw": 0.1284,
+    "test_brier_raw": 0.2944,
+    "test_brier_calibrated": 0.2337,
+    "test_auc": 0.6597
+  },
+  "operating_thresholds": {
+    "low_risk_boundary": 0.4,
+    "indeterminate_range": [
+      0.4,
+      0.6
+    ],
+    "elevated_risk_boundary": 0.6,
+    "rationale": "Validation split achieved 83.3% sensitivity and 100% specificity at threshold >= 0.60. Values < 0.40 represent low risk."
   }
 }
