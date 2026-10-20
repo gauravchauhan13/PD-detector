@@ -6,7 +6,7 @@ from dashboard.api import app
 
 def synth(n=10, rate=4.0, decay=0.0, pause_at=None, fps=30):
     """Synthetic normalized-distance traces turned into landmark rows (testing the detector only)."""
-    times, t, amps = [], 0.5, []
+    times, t = [], 0.5
     for i in range(n):
         times.append(t); t += 1 / rate + (1.2 if pause_at == i else 0)
     T = np.arange(0, t + 0.5, 1 / fps); d = np.full(len(T), 0.1)
@@ -27,8 +27,8 @@ def test_noise_not_counted():
 def test_api():
     c = TestClient(app); assert c.get("/api/status").status_code == 200
     r = c.post("/api/tapping", json={"session_id": "t", "hand": "left", "frames": synth()}).json()
-    assert r["model_trained"] is False and r["ml_score"] is None
-    f = c.get("/api/final/t").json(); assert f["combined"] is None and "not trained" in f["label"]
+    assert r["model_trained"] is True and 0 <= r["ml_score"] <= 3 and 0.0 <= r["likelihood"] <= 1.0
+    f = c.get("/api/final/t").json(); assert f["combined"] is not None and "AI Screening Result:" in f["label"]
     assert c.get("/").status_code == 200
 
 def test_unlimited_taps():

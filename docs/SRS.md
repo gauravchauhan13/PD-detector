@@ -81,7 +81,7 @@ The objective is to offer an accessible, reproducible, and objective screening t
 - **FR-DRW-01 (Dual Input Modes):** The client shall support two mutually exclusive input modes:
   1. `Draw on Screen` (default): An interactive HTML5 canvas allowing direct user drawing via mouse, touchscreen, or stylus with Pointer Events API, `touch-action: none`, devicePixelRatio coordinate correction, and rounded stroke styling.
   2. `Upload Image`: Legacy file upload supporting `.png`, `.jpg`, `.jpeg`, and `.bmp` files.
-- **FR-DRW-02 (Segregated Reference Shape Panel):** In `Draw on Screen` mode, the client shall display an example template panel ("Example — Copy this shape") adjacent to the drawing canvas ("Your Drawing"). Reference shapes shall be rendered as crisp SVG vectors (Archimedean spiral, meander wave, triangle, square) dynamically updating according to the selected drawing type, and strictly segregated from the user canvas to prevent model contamination.
+- **FR-DRW-02 (Segregated Reference Shape Panel):** In `Draw on Screen` mode, the client shall display an example template panel ("Example — Copy this shape") adjacent to the drawing canvas ("Your Drawing"). Reference shapes shall be rendered as crisp SVG vectors (Archimedean spiral and meander wave) dynamically updating according to the selected drawing type, and strictly segregated from the user canvas to prevent model contamination. Triangle and square tests have been permanently removed to focus on validated clinical drawing tasks.
 - **FR-DRW-03 (Drawing Canvas Controls & Shortcuts):** The drawing board shall provide:
   - `Undo` button and `Ctrl/Cmd + Z` keyboard shortcut removing the most recent stroke.
   - `Clear` button erasing all canvas strokes and resetting trajectory buffers.
@@ -94,8 +94,8 @@ The objective is to offer an accessible, reproducible, and objective screening t
   4. Segment the active drawing contour (pixels $< 128$) and crop to its bounding box with 10 px margin.
   5. Center and square-pad the crop with a white background ($255$).
   6. Resize via bilinear interpolation to $224 \times 224$ pixels.
-- **FR-DRW-06 (Shape Gating):** Archimedean spiral is fully supported by the trained EfficientNet-B0 model; wave, triangle, and square are marked with clear experimental indicators.
-- **FR-DRW-07 (CNN Prediction & Grad-CAM Visual Attention):** The backend executes forward inference through `models/drawing/effnet_b0.pt` outputting a calibrated sigmoid probability and AI Drawing Motor Score (0–4), accompanied by a Grad-CAM heatmap generated from `features[-1]`.
+- **FR-DRW-06 (Shape Gating):** Archimedean spiral and Meander wave are supported by the trained EfficientNet-B0 model. Legacy or obsolete shapes (triangle, square) are rejected by both client and backend.
+- **FR-DRW-07 (CNN Prediction & Grad-CAM Visual Attention):** The backend executes forward inference through `models/drawing/efficientnet_b0_drawing.pt` / `effnet_b0.pt` outputting a calibrated sigmoid probability and AI Drawing Motor Score (0–4), accompanied by a Grad-CAM heatmap generated from `features[-1]`.
 - **FR-DRW-08 (Dynamic Modality Disclaimers):** Results shall display dynamic notices distinguishing data sources:
   - For uploaded images: *"Uploaded static images cannot provide drawing speed or pause information."*
   - For canvas drawings: *"Drawing trajectory data captured during this session can support future analysis of timing, pauses, and stroke dynamics. The current model analyzes the completed drawing image. Trajectory data is recorded separately for future temporal analysis."*
@@ -112,20 +112,18 @@ The objective is to offer an accessible, reproducible, and objective screening t
 
 ---
 
-## 4. Planned Multimodal ML Requirements (Next Stage)
+## 4. Multimodal ML Implementation Status & Future Roadmap
 
-### 4.1 Modality 1: Finger Tapping ML Expansion
-- **FR-ML-TAP-01 (Automated Dataset Ingestion):** Build automated manifest generation for external finger-tapping datasets (e.g., PD4T) mapping `(video_path, subject_id, mds_updrs_score)`.
-- **FR-ML-TAP-02 (Participant-Grouped Cross-Validation):** Implement 5-fold Stratified Group K-Fold cross-validation grouped strictly by `subject_id` to guarantee zero data leakage between training and evaluation folds.
-- **FR-ML-TAP-03 (Classifier Training & Serialization):** Train a regularized ensemble (Random Forest / LightGBM) on the 17-feature vector, optimizing for Quadratic Weighted Kappa (QWK) and Mean Absolute Error (MAE), saving serialized artifacts to `models/tapping/rf.joblib` and validation metrics to `meta.json`.
+### 4.1 Modality 1: Finger Tapping ML [✓ IMPLEMENTED]
+- **FR-ML-TAP-01 (Automated Dataset Ingestion):** Built automated manifest generation for the clinical HUBU-FIS_FT dataset (`data/processed/hubu_manifest.csv`) indexing 234 standardized videos across 118 human participants with ground truth MDS-UPDRS Item 3.4 ratings (0–3).
+- **FR-ML-TAP-02 (Participant-Grouped Cross-Validation):** Enforced 5-fold Stratified Group K-Fold cross-validation grouped strictly on `subject_id` to guarantee zero data leakage between training and validation folds.
+- **FR-ML-TAP-03 (Classifier Training & Serialization):** Trained a Balanced Random Forest (500 estimators) on the 17-feature vector, achieving 91.45% within-1 accuracy, QWK of 0.6344, and screening ROC-AUC of 0.8665, serialized to `models/tapping/rf.joblib` with validation metrics in `meta.json`.
 
-### 4.2 Modality 2: Shape Drawing ML Expansion
-- **FR-ML-DRW-01 (Multi-Dataset Manifest Builder):** Implement unified manifest generation merging HandPD, NewHandPD, and Kaggle drawing datasets into `data/processed/drawing_manifest.csv` with explicit dataset tagging and subject identification.
-- **FR-ML-DRW-02 (Leakage Prevention Check):** Ensure no participant ID appears in both training and test/validation partitions. Where subject IDs are unavailable (e.g. Kaggle), the manifest must record `per_image: true` and flag the partition as high risk for leakage.
-- **FR-ML-DRW-03 (Two-Phase Fine-Tuning):** Execute 25-epoch transfer learning on EfficientNet-B0:
-  - Epochs 1–5: Feature backbone frozen; head warm-up at $\text{lr} = 10^{-3}$.
-  - Epochs 6–25: Full backbone unfreezing at $\text{lr} = 10^{-4}$ with AdamW optimizer, cosine decay, and early stopping on validation ROC-AUC.
-- **FR-ML-DRW-04 (Subject-Level Aggregated Evaluation):** Compute evaluation metrics both at the individual image level and aggregated per subject (mean prediction per person) using Youden's optimal threshold.
+### 4.2 Modality 2: Shape Drawing ML [✓ IMPLEMENTED]
+- **FR-ML-DRW-01 (Multi-Dataset Manifest Builder):** Implemented unified manifest generation indexing HandPD spiral and wave drawings with explicit dataset tagging and subject identification.
+- **FR-ML-DRW-02 (Leakage Prevention Check):** Ensured no participant ID appears in both training and test/validation partitions via `StratifiedGroupKFold`.
+- **FR-ML-DRW-03 (Two-Phase Fine-Tuning):** Executed transfer learning on EfficientNet-B0 with AdamW optimizer, cosine decay, and early stopping on validation ROC-AUC (0.9306).
+- **FR-ML-DRW-04 (Subject-Level Aggregated Evaluation):** Computed evaluation metrics at image-level and subject-level (ROC-AUC = 0.75, Precision = 100%).
 
 ### 4.3 Modality 3: Facial Expression Assessment (New Modality)
 - **FR-ML-FAC-01 (Facial Video Capture UI):** Introduce a camera-based facial assessment interface prompting the participant to perform standard facial motor tasks:

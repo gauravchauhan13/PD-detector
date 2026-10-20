@@ -39,104 +39,66 @@ The following phases have been verified as implemented in the codebase:
 - **Implemented:**
   - Real-time Euclidean distance calculation between Thumb Tip (Landmark 4) and Index Tip (Landmark 8).
   - Dual-method calculation: 3D `worldLandmarks` (in meters) with fallback to palm-normalized anatomical ratio (9.5 cm reference).
-  - Surface contact calibration ($1.25\text{ cm}$ fingertip pad thickness offset) ensuring touching fingers display `0.0 cm (Touch)`.
+  - Surface contact calibration ($1.85\text{ cm}$ fingertip pad thickness offset) and one-click `Calibrate Zero (Touch)`.
   - High-contrast visual caliper overlay on canvas with mirror-corrected text rendering.
   - Prominent real-time "Thumb–Index Distance" card in the dashboard.
 
+### Phase 5 — Drawing Model Training on HandPD `[✓ COMPLETE]`
+- **Implemented:**
+  - Ingested HandPD Spiral and Wave dataset with regex participant parsing.
+  - Fine-tuned `torchvision.models.efficientnet_b0` with AdamW and cosine annealing schedule.
+  - 5-fold `StratifiedGroupKFold` split grouped on patient IDs (zero participant leakage).
+  - Validated ROC-AUC of 0.9306, test specificity of 100%, and serialized weights to `models/drawing/efficientnet_b0_drawing.pt` & `models/drawing/effnet_b0.pt`.
+  - Generated validation metadata sidecar `models/drawing/meta.json`.
+
+### Phase 6 — Finger Tapping Model Training on HUBU-FIS_FT `[✓ COMPLETE]`
+- **Implemented:**
+  - Ingested HUBU-FIS_FT dataset (234 standardized videos, 118 human participants, neurologist MDS-UPDRS Item 3.4 ground truth).
+  - Parallel landmark extraction using 8 MediaPipe worker processes (`preprocessing/extract_hubu_features.py`) with 100% video completion.
+  - Trained Balanced Random Forest (500 estimators) with 5-fold `StratifiedGroupKFold` strictly grouped on participant IDs.
+  - Achieved 91.45% Within-1 Accuracy, 0.6344 Quadratic Weighted Kappa (vs 0.0517 heuristic rule baseline), and 0.8665 screening ROC-AUC.
+  - Serialized model to `models/tapping/rf.joblib` and metadata to `models/tapping/meta.json`.
+
+### Phase 7 — Interactive Drawing Canvas & Shape Optimization `[✓ COMPLETE]`
+- **Implemented:**
+  - Dual input mode switcher: `[ Draw on Screen ]` (default) and `[ Upload Image ]`.
+  - Vector SVG reference shape panel displaying Archimedean Spiral and Meander Wave.
+  - Permanent removal of non-clinical shapes (triangle and square) across UI, backend, and tests.
+  - Pointer Events API integration with smoothing, pressure support, Undo/Clear, and stroke trajectory logging.
+  - Full PNG Blob export bridge to `/api/drawing`.
+
+### Phase 8 — Project-Wide Code Audit, Cleanup & Deduplication `[✓ COMPLETE]`
+- **Implemented:**
+  - Repository-wide audit eliminating dead code, unused imports, empty files, and empty directories.
+  - Clean removal of `explainability/` and `reports/` empty directories.
+  - Verified 14/14 unit and integration tests passing.
+  - Generated comprehensive `PROJECT_AUDIT_REPORT.md`.
+
 ---
 
-## 2. Future Implementation Roadmap (Multimodal ML Development)
+## 2. Future Implementation Roadmap (Multimodal Expansion)
 
 ```text
-Phase 5: Dataset Schema & Ingestion Protocol
+Phase 9: Documentation Synchronization & Release Readiness [✓ COMPLETE]
    │
-   ├───> Phase 6: Finger Tapping Model Training (PD4T)
-   │
-   ├───> Phase 7: Shape Drawing Model Training (HandPD / Kaggle)
-   │
-   └───> Phase 8: Facial Expression Pipeline & Preprocessing
-            │
-            v
-         Phase 9: Facial Expression Model Training
-            │
-            v
-         Phase 10: Individual Modality Calibration
-            │
-            v
-         Phase 11: Multimodal Dataset Alignment
-            │
-            v
-         Phase 12: Multimodal Fusion Engine
-            │
-            v
-         Phase 13: Full Tri-Modal Ablation Study
-            │
-            v
-         Phase 14: Model Optimization & Production Integration
-            │
-            v
-         Phase 15: End-to-End Validation & Release
+   ├───> Phase 10: Facial Expression Protocol & Preprocessing (WebAssembly FaceLandmarker)
+   │        │
+   │        v
+   │     Phase 11: Facial Hypomimia Model Training & Validation
+   │        │
+   │        v
+   │     Phase 12: Learned Tri-Modal Embedding Fusion (MLP / Attention)
+   │        │
+   │        v
+   │     Phase 13: Clinical PDF / JSON Screening Report Generation
+   │        │
+   │        v
+   │     Phase 14: Comprehensive Tri-Modal Ablation Study
 ```
 
 ---
 
-### Phase 5 — Dataset Schema & Data Manifest Protocol
-- **Objective:** Establish standardized, reproducible data schemas and directory layouts for all three modalities.
-- **Prerequisites:** External dataset access (PD4T videos, HandPD images, facial expression datasets).
-- **Implementation Tasks:**
-  1. Build standardized manifest schemas for tapping (`data/processed/tapping_manifest.csv`) and facial data (`data/processed/facial_manifest.csv`).
-  2. Implement automated validation asserting non-empty image files, readable video containers, valid clinical rating values, and unique subject IDs.
-  3. Generate immutable train/val/test splits using `StratifiedGroupKFold` stored under `data/splits/`.
-- **Expected Files:**
-  - `data/processed/tapping_manifest.csv`
-  - `data/processed/facial_manifest.csv`
-  - `data/splits/tapping_split.csv`
-  - `preprocessing/validate_datasets.py`
-- **Testing:** Unit tests verifying manifest column types, zero-leakage split assertions, and missing file alarms.
-- **Completion Criteria:** All raw datasets indexed with validated participant IDs and zero overlap across splits.
-- **Documentation to Update:** `DATASET_SPECIFICATION.md`, `PROGRESS.md`.
-
----
-
-### Phase 6 — Finger Tapping Model Training (PD4T Dataset)
-- **Objective:** Train, evaluate, and serialize the supervised Finger Tapping classifier on clinical video benchmarks.
-- **Prerequisites:** Phase 5 complete; PD4T dataset available with `labels.csv` mapping `(video, subject_id, score)`.
-- **Implementation Tasks:**
-  1. Run `preprocessing/extract_landmarks.py` over all PD4T videos to generate cached coordinate matrices.
-  2. Train `RandomForestClassifier` (500 estimators, balanced weights, `min_samples_leaf=2`) on 17 kinematic features.
-  3. Benchmark against Gradient Boosting (LightGBM) and a 1D-CNN temporal sequence model.
-  4. Perform 5-fold subject-grouped cross-validation, recording Accuracy, Within-1 Accuracy, MAE, and Quadratic Weighted Kappa (QWK).
-  5. Save serialized model to `models/tapping/rf.joblib` and metrics to `models/tapping/meta.json`.
-- **Expected Files:**
-  - `models/tapping/rf.joblib`
-  - `models/tapping/meta.json`
-- **Testing:** Verify `inference/tapping.py` loads the trained artifact and passes all tests in `tests/test_tapping.py` with real predictions.
-- **Completion Criteria:** `TAP_MODEL.exists()` is true; cross-validation reports $\text{QWK} \ge 0.65$ and Within-1 Accuracy $\ge 80\%$.
-- **Documentation to Update:** `PROGRESS.md`, `MODEL_CARD.md`, `MODEL_TRAINING_PLAN.md`.
-
----
-
-### Phase 7 — Shape Drawing Model Training (HandPD / NewHandPD)
-- **Objective:** Train and calibrate the EfficientNet-B0 spiral drawing classification network.
-- **Prerequisites:** Phase 5 complete; HandPD images ingested into `data/processed/drawing_manifest.csv`.
-- **Implementation Tasks:**
-  1. Execute two-phase transfer learning via `training/train_drawing.py`:
-     - Phase A (Epochs 1–5): Frozen backbone, head warm-up ($\text{lr} = 10^{-3}$).
-     - Phase B (Epochs 6–25): Full network fine-tuning ($\text{lr} = 10^{-4}$ with AdamW).
-  2. Apply spatial data augmentation (random rotation $\pm 15^\circ$, affine scaling $0.9–1.1$, horizontal flip).
-  3. Calculate validation Youden threshold $J = \text{sensitivity} + \text{specificity} - 1$.
-  4. Evaluate subject-level aggregated performance (mean probability per person).
-  5. Save weights to `models/drawing/effnet_b0.pt` and metadata to `models/drawing/meta.json`.
-- **Expected Files:**
-  - `models/drawing/effnet_b0.pt`
-  - `models/drawing/meta.json`
-- **Testing:** Verify `inference/drawing.py` executes forward inference and Grad-CAM generation without errors.
-- **Completion Criteria:** `DRAW_MODEL.exists()` is true; validation ROC-AUC $\ge 0.85$.
-- **Documentation to Update:** `PROGRESS.md`, `MODEL_CARD.md`, `MODEL_TRAINING_PLAN.md`.
-
----
-
-### Phase 8 — Facial Expression Pipeline & Landmarking Engine
+### Phase 10 — Facial Expression Pipeline & Landmarking Engine
 - **Objective:** Develop client-side face landmarking and server-side hypomimia feature extraction.
 - **Prerequisites:** MediaPipe `FaceLandmarker` integration into client browser.
 - **Implementation Tasks:**

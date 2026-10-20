@@ -12,7 +12,6 @@ from utils.common import DISCLAIMER
 app = FastAPI(title="Parkinson's AI Screening (research only)")
 SESS: dict = {}
 STATIC = Path(__file__).parent / "static"
-print(">>> SERVING FROM:", STATIC / "index.html", flush=True)
 
 class TapIn(BaseModel):
     session_id: str

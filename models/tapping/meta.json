@@ -1,0 +1,83 @@
+{
+  "model": "Balanced Random Forest",
+  "dataset": "HUBU-FIS_FT",
+  "n_samples": 234,
+  "n_subjects": 118,
+  "classes": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "cv_scheme": "5-fold Stratified Group K-Fold (participant-isolated)",
+  "cv_accuracy": 0.5983,
+  "cv_within_1_accuracy": 0.9145,
+  "cv_mae": 0.4872,
+  "cv_quadratic_weighted_kappa": 0.6344,
+  "rule_based_qwk_vs_rater": 0.0517,
+  "screening_pd_vs_normal": {
+    "threshold": 0.5,
+    "accuracy": 0.811965811965812,
+    "precision": 0.8439306358381503,
+    "sensitivity": 0.8957055214723927,
+    "specificity": 0.6197183098591549,
+    "f1": 0.8690476190476191,
+    "roc_auc": 0.866499611163916,
+    "confusion_matrix": [
+      [
+        44,
+        27
+      ],
+      [
+        17,
+        146
+      ]
+    ],
+    "n": 234
+  },
+  "confusion_matrix": [
+    [
+      48,
+      21,
+      2,
+      0
+    ],
+    [
+      17,
+      65,
+      9,
+      8
+    ],
+    [
+      3,
+      17,
+      12,
+      6
+    ],
+    [
+      0,
+      7,
+      4,
+      15
+    ]
+  ],
+  "top_feature_importances": {
+    "amp_mean": 0.1369,
+    "amp_min": 0.1291,
+    "amp_cv": 0.0973,
+    "amp_max": 0.095,
+    "duration": 0.0712,
+    "rate": 0.0685,
+    "longest_pause": 0.0679,
+    "iti_mean": 0.0673,
+    "iti_max": 0.066,
+    "iti_cv": 0.0548,
+    "amp_slope": 0.049,
+    "iti_min": 0.0451,
+    "decrement_pct": 0.0372,
+    "onset_tap": 0.0098,
+    "interruptions": 0.0047,
+    "arrests": 0.0002,
+    "n_taps": 0.0
+  }
+}

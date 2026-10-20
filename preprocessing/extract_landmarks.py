@@ -1,5 +1,5 @@
 """Video -> MediaPipe landmark rows usable by features.tapping (same format as the browser sends)."""
-import cv2, mediapipe as mp, numpy as np
+import cv2, mediapipe as mp
 def video_to_frames(path):
     cap = cv2.VideoCapture(str(path)); fps = cap.get(cv2.CAP_PROP_FPS) or 30
     H = mp.solutions.hands.Hands(max_num_hands=1, min_detection_confidence=.5, min_tracking_confidence=.5)

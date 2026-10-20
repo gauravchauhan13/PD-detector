@@ -9,7 +9,7 @@ from sklearn.metrics import cohen_kappa_score, mean_absolute_error, accuracy_sco
 from preprocessing.extract_landmarks import video_to_frames
 from features.tapping import analyze, FEATURE_NAMES
 from evaluation.metrics import binary_report
-from utils.common import TAP_MODEL, TAP_META, ROOT
+from utils.common import TAP_MODEL, TAP_META
 ap = argparse.ArgumentParser(); ap.add_argument("--labels", required=True); ap.add_argument("--video_root", default="."); a = ap.parse_args()
 df = pd.read_csv(a.labels); X, y, g, rule = [], [], [], []
 for r in df.itertuples():
