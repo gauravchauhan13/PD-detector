@@ -7,8 +7,9 @@ opencv-python
 mediapipe
 torch
 torchvision
-pytorch-grad-cam
+grad-cam
 fastapi
 uvicorn[standard]
 python-multipart
 httpx
+pytest
