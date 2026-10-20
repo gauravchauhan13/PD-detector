@@ -40,14 +40,12 @@ def tapping(b: TapIn):
 
 @app.post("/api/drawing")
 async def drawing(session_id: str = Form(...), kind: str = Form(...), file: UploadFile = File(...)):
-    if kind not in ("spiral", "triangle", "square", "wave"): raise HTTPException(400, "bad kind")
-    if kind != "spiral":
-        return {"supported": False, "message": "No public training data for this shape: experimental, no trained prediction."}
+    if kind not in ("spiral", "wave"): raise HTTPException(400, f"Unsupported drawing shape '{kind}'. Only 'spiral' and 'wave' are supported.")
     try: r = draw.predict(await file.read())
     except ValueError as e: raise HTTPException(422, str(e))
     if r is None: return {"supported": True, "trained": False, "message": "Model not trained"}
     SESS.setdefault(session_id, {})["drawing"] = r["probability"]
-    return {"supported": True, "trained": True, **r}
+    return {"supported": True, "trained": True, "kind": kind, **r}
 
 @app.get("/api/final/{sid}")
 def final(sid: str):

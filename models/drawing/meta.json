@@ -1,36 +1,36 @@
 {
   "model": "EfficientNet-B0",
   "seed": 42,
-  "val_threshold": 0.28444457054138184,
-  "val_auc": 0.9259259259259259,
+  "val_threshold": 0.6059433221817017,
+  "val_auc": 0.9305555555555556,
   "test_image_level": {
-    "threshold": 0.28444457054138184,
-    "accuracy": 0.9166666666666666,
+    "threshold": 0.6059433221817017,
+    "accuracy": 0.625,
     "precision": 1.0,
-    "sensitivity": 0.8333333333333334,
+    "sensitivity": 0.25,
     "specificity": 1.0,
-    "f1": 0.9090909090909091,
-    "roc_auc": 0.9722222222222223,
+    "f1": 0.4,
+    "roc_auc": 0.6597222222222221,
     "confusion_matrix": [
       [
-        6,
+        12,
         0
       ],
       [
-        1,
-        5
+        9,
+        3
       ]
     ],
-    "n": 12
+    "n": 24
   },
   "test_subject_level": {
-    "threshold": 0.28444457054138184,
+    "threshold": 0.6059433221817017,
     "accuracy": 0.75,
     "precision": 1.0,
     "sensitivity": 0.5,
     "specificity": 1.0,
     "f1": 0.6666666666666666,
-    "roc_auc": 1.0,
+    "roc_auc": 0.75,
     "confusion_matrix": [
       [
         2,
