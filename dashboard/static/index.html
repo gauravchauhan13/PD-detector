@@ -1,0 +1,772 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parkinson's AI Screening</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--tx:#1b2430;--mut:#667085;--ac:#2563eb;--bd:#e4e8ee;--warn:#b45309;--ok:#16a34a}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#182029;--tx:#e6ebf2;--mut:#93a1b3;--ac:#6ea0ff;--bd:#27323f;--warn:#fbbf24;--ok:#22c55e}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{padding:16px 24px;border-bottom:1px solid var(--bd);background:var(--card)}h1{font-size:20px;margin:0}
+main{max-width:1100px;margin:0 auto;padding:20px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.k{border:1px solid var(--bd);border-radius:8px;padding:8px}
+.k b{display:block;font-size:20px}.k span{color:var(--mut);font-size:12px}
+button,select,input{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+button.p{background:var(--ac);color:#fff;border:0;cursor:pointer}button:disabled{opacity:.5}
+button.sec{background:transparent;border:1px solid var(--bd);cursor:pointer}button.sec:hover{background:rgba(37,99,235,0.06)}
+.tab-btn{padding:7px 15px;font-size:13px;font-weight:500;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+.tab-btn.active{background:var(--ac);color:#fff;border-color:var(--ac)}
+#drawCanvas{width:260px!important;height:260px!important;border:0;border-radius:8px;touch-action:none;cursor:crosshair;background:#fff;display:block}
+.big{font-size:42px;font-weight:700;text-align:center;padding:10px}.warn{color:var(--warn)}.mut{color:var(--mut)}
+canvas{width:100%;height:180px;border:1px solid var(--bd);border-radius:8px}video{width:100%;max-width:420px;border-radius:8px;transform:scaleX(-1);background:#000}
+img{max-width:100%;border-radius:8px}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.wrap{position:relative;max-width:420px;width:100%}.wrap video{width:100%;display:block}#ov{position:absolute;left:0;top:0;width:100%;height:100%;transform:scaleX(-1);border:0;border-radius:8px}
+footer{padding:20px;text-align:center;color:var(--mut);font-size:13px}
+</style></head><body>
+<header><h1>Parkinson's AI Screening <span class="mut" style="font-size:13px">research / educational use only</span> <span style="font-size:12px;background:#16a34a;color:#fff;border-radius:6px;padding:2px 8px">v8 - Interactive Board & Caliper</span></h1></header>
+<main>
+<div class="card row"><label>Patient/Session ID <input id="sid" value=""></label><span id="stat" class="mut"></span></div>
+
+<div class="card"><h2>1. Finger Tapping</h2>
+<div class="row">
+<label>Mode <select id="mode"><option value="auto">One hand (left/right auto-detected)</option><option value="both">Both hands together</option><option value="manual_left">Manual: LEFT hand (I choose)</option><option value="manual_right">Manual: RIGHT hand (I choose)</option></select></label>
+<label>Target taps <input id="target" type="number" min="0" value="10" style="width:80px"></label>
+<label>Hand scale <select id="handSize"><option value="8.5">Medium (8.5 cm adult)</option><option value="7.5">Small (7.5 cm petite)</option><option value="9.5">Large (9.5 cm broad)</option><option value="custom">Custom...</option></select></label>
+<input id="customPalm" type="number" min="5" max="15" step="0.1" value="8.5" style="width:75px;display:none" title="Palm length in cm">
+</div>
+<div class="row" style="margin-top:8px">
+<button id="pv">Camera preview</button><button class="p" id="go">Start test</button><button id="stop" disabled>Stop</button>
+<button id="calZero" class="sec" title="Touch thumb and index finger pads together and click to set 0.0 cm touch baseline">🎯 Calibrate Zero (Touch)</button>
+<button id="calReset" class="sec" title="Reset zero offset to default (1.85 cm)">↺ Reset</button>
+<span id="calStat" style="font-size:12px"></span>
+</div>
+<div class="row" style="margin-top:4px"><span class="mut" style="font-size:12px">Target 0 = unlimited. For millimeter accuracy: pinch thumb & index fingertips together and click <b>Calibrate Zero</b>.</span></div>
+<div class="row" style="margin-top:12px;align-items:flex-start">
+<div class="wrap"><video id="vid" autoplay muted playsinline></video><canvas id="ov"></canvas></div>
+<div style="flex:1;min-width:260px;display:flex;flex-direction:column;gap:10px">
+<div class="big" id="msg" style="padding:4px 0">—</div>
+<div class="k" style="background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 14px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--mut)">Thumb–Index Distance</span><span id="distBadge" style="font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(37,99,235,0.12);color:var(--ac);font-weight:600;display:none">Real-time (3D Calibrated)</span></div>
+<div style="margin-top:4px"><b id="liveDist" style="font-size:36px;font-weight:700;color:var(--ac);font-variant-numeric:tabular-nums;line-height:1.2">—</b></div>
+<div style="background:var(--bd);border-radius:999px;height:7px;width:100%;overflow:hidden;margin-top:8px"><div id="distMeter" style="height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#38bdf8);transition:width 0.05s ease-out"></div></div>
+<div id="liveDistDetail" class="mut" style="font-size:12px;margin-top:6px">Start preview to measure live distance in cm</div>
+</div>
+<div class="mut" style="font-size:13px">Live taps &mdash; Left: <b id="liveL">0</b> &nbsp; Right: <b id="liveR">0</b> &nbsp; <span id="seen"></span></div>
+</div>
+</div>
+<div id="tapres"></div></div>
+
+<div class="card">
+<h2>2. Drawing Analysis</h2>
+<div class="row" style="align-items:center;justify-content:space-between">
+  <label>Drawing Type 
+    <select id="kind">
+      <option value="spiral">Spiral (Model trained)</option>
+      <option value="wave">Wave (experimental)</option>
+      <option value="triangle">Triangle (experimental)</option>
+      <option value="square">Square (experimental)</option>
+    </select>
+  </label>
+  <div class="row" style="gap:6px">
+    <button id="modeDraw" class="tab-btn active" type="button">Draw on Screen</button>
+    <button id="modeUpload" class="tab-btn" type="button">Upload Image</button>
+  </div>
+</div>
+
+<!-- Mode 1: Interactive Drawing Board (Default) -->
+<div id="panelDraw" style="margin-top:14px">
+  <p style="margin:0 0 4px;font-weight:600">Draw the shape shown on the left as accurately as possible.</p>
+  <p class="mut" style="font-size:12px;margin:0 0 12px">Use your mouse or touchscreen to trace the shape. Try to draw continuously and naturally.</p>
+  
+  <div class="row" style="align-items:flex-start;gap:20px">
+    <!-- Reference Example Shape -->
+    <div style="flex:1;min-width:260px;max-width:320px;display:flex;flex-direction:column;align-items:center">
+      <div style="font-size:12px;font-weight:600;text-transform:uppercase;color:var(--mut);margin-bottom:8px;letter-spacing:0.5px">Example — Copy this shape</div>
+      <div style="width:260px;height:260px;background:#ffffff;border:1px solid var(--bd);border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.04)">
+        <img id="refImg" style="width:230px;height:230px;object-fit:contain" alt="Reference template">
+      </div>
+      <span id="refLabel" class="mut" style="font-size:11px;margin-top:6px">Archimedean spiral template (Model trained)</span>
+    </div>
+
+    <!-- User Drawing Board -->
+    <div style="flex:1;min-width:260px;max-width:320px;display:flex;flex-direction:column;align-items:center">
+      <div style="font-size:12px;font-weight:600;text-transform:uppercase;color:var(--mut);margin-bottom:8px;letter-spacing:0.5px">Your Drawing</div>
+      <div style="width:260px;height:260px;background:#ffffff;border:1px solid var(--bd);border-radius:10px;overflow:hidden;position:relative;box-shadow:0 1px 3px rgba(0,0,0,0.04);cursor:crosshair">
+        <canvas id="drawCanvas" width="260" height="260"></canvas>
+      </div>
+      <div class="row" style="margin-top:10px;gap:8px;width:260px">
+        <button id="btnUndo" class="sec" type="button" disabled style="flex:1;font-size:13px;padding:6px 10px" title="Undo last stroke (Ctrl+Z)">↶ Undo</button>
+        <button id="btnClear" class="sec" type="button" disabled style="flex:1;font-size:13px;padding:6px 10px" title="Clear canvas">✕ Clear</button>
+      </div>
+      <button id="btnAnalyzeDraw" class="p" type="button" disabled style="margin-top:8px;width:260px">Analyze Drawing</button>
+    </div>
+  </div>
+</div>
+
+<!-- Mode 2: Image Upload Input (Preserved exactly) -->
+<div id="panelUpload" style="margin-top:14px;display:none">
+  <div class="row">
+    <input type="file" id="file" accept="image/*">
+    <button class="p" id="an">Analyze</button>
+  </div>
+</div>
+
+<!-- Shared Results Section -->
+<div id="drresSection" style="margin-top:16px;display:none">
+  <div class="row" style="gap:16px;align-items:flex-start">
+    <div>
+      <div style="font-size:12px;font-weight:600;color:var(--mut);margin-bottom:6px">Your Drawing</div>
+      <img id="prev" style="max-height:220px;max-width:240px;border-radius:8px;border:1px solid var(--bd);background:#fff">
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:600;color:var(--mut);margin-bottom:6px">Grad-CAM Attention</div>
+      <img id="gc" style="max-height:220px;max-width:240px;border-radius:8px;border:1px solid var(--bd);background:#fff">
+    </div>
+  </div>
+  <div id="drres"></div>
+</div>
+</div>
+
+<div class="card"><h2>3. Combined Assessment</h2><button class="p" id="fin">Compute final result</button><div id="finres"></div></div>
+</main>
+<footer id="disc"></footer>
+<script type="module">
+import {HandLandmarker,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const $=i=>document.getElementById(i);$("sid").value="S-"+Date.now().toString(36);
+const st=await (await fetch("/api/status")).json();$("disc").textContent=st.disclaimer;
+const tr=(m,n)=>m.trained?`${n}: trained`:`${n}: <span class="warn">model not trained</span>`;
+$("stat").innerHTML=tr(st.tapping,"Tapping ML")+" · "+tr(st.drawing,"Drawing");
+
+// --- Anthropometric & Precision Distance Configuration ---
+const DEFAULT_PALM_CM = 8.5;
+const DEFAULT_ZERO_OFFSET = 1.85;
+
+let userPalmCm = parseFloat(localStorage.getItem("pk_palm_cm")) || DEFAULT_PALM_CM;
+let userZeroOffsets = {
+ left: parseFloat(localStorage.getItem("pk_zero_left")) || DEFAULT_ZERO_OFFSET,
+ right: parseFloat(localStorage.getItem("pk_zero_right")) || DEFAULT_ZERO_OFFSET
+};
+
+const distState = {
+ left: { raw: null, zeroOffset: userZeroOffsets.left, lastDetected: 0 },
+ right: { raw: null, zeroOffset: userZeroOffsets.right, lastDetected: 0 }
+};
+
+const hsSel = $("handSize");
+if (hsSel) {
+ hsSel.value = [7.5, 8.5, 9.5].includes(userPalmCm) ? userPalmCm.toString() : "custom";
+ if (hsSel.value === "custom") {
+  $("customPalm").style.display = "inline-block";
+  $("customPalm").value = userPalmCm;
+ }
+ hsSel.onchange = () => {
+  if (hsSel.value === "custom") {
+   $("customPalm").style.display = "inline-block";
+   userPalmCm = parseFloat($("customPalm").value) || DEFAULT_PALM_CM;
+  } else {
+   $("customPalm").style.display = "none";
+   userPalmCm = parseFloat(hsSel.value) || DEFAULT_PALM_CM;
+  }
+  localStorage.setItem("pk_palm_cm", userPalmCm);
+  $("calStat").textContent = `Palm scale set to ${userPalmCm} cm`;
+  $("calStat").style.color = "var(--ok)";
+  setTimeout(() => { $("calStat").textContent = ""; }, 2500);
+ };
+ $("customPalm").oninput = () => {
+  const val = parseFloat($("customPalm").value);
+  if (val >= 5 && val <= 15) {
+   userPalmCm = val;
+   localStorage.setItem("pk_palm_cm", userPalmCm);
+  }
+ };
+}
+
+$("calZero").onclick = () => {
+ let cal = [];
+ ["left", "right"].forEach(h => {
+  const s = distState[h];
+  if (s.raw != null && performance.now() - s.lastDetected < 1500) {
+   s.zeroOffset = Math.max(0.6, Math.min(3.5, s.raw));
+   userZeroOffsets[h] = s.zeroOffset;
+   localStorage.setItem(`pk_zero_${h}`, s.zeroOffset.toFixed(2));
+   cal.push(`${h.toUpperCase()}: ${s.zeroOffset.toFixed(2)} cm`);
+  }
+ });
+ if (cal.length) {
+  $("calStat").textContent = `✓ Calibrated Zero: ${cal.join(" · ")}`;
+  $("calStat").style.color = "var(--ok)";
+  setTimeout(() => { $("calStat").textContent = ""; }, 3000);
+ } else {
+  $("calStat").textContent = "Pinch fingers in camera view before clicking";
+  $("calStat").style.color = "var(--warn)";
+  setTimeout(() => { $("calStat").textContent = ""; }, 3000);
+ }
+};
+
+$("calReset").onclick = () => {
+ ["left", "right"].forEach(h => {
+  distState[h].zeroOffset = DEFAULT_ZERO_OFFSET;
+  userZeroOffsets[h] = DEFAULT_ZERO_OFFSET;
+  localStorage.removeItem(`pk_zero_${h}`);
+ });
+ $("calStat").textContent = `Zero reset to default (${DEFAULT_ZERO_OFFSET} cm)`;
+ $("calStat").style.color = "var(--mut)";
+ setTimeout(() => { $("calStat").textContent = ""; }, 2500);
+};
+
+let lm,lmHands=0;async function init(n){if(lm&&lmHands===n)return;const v=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+lm=await HandLandmarker.createFromOptions(v,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"},runningMode:"VIDEO",numHands:n});lmHands=n}
+const CON=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const ov=$("ov");
+function clr(){const v=$("vid");if(v.videoWidth&&ov.width!==v.videoWidth){ov.width=v.videoWidth;ov.height=v.videoHeight}ov.getContext("2d").clearRect(0,0,ov.width,ov.height)}
+
+function getDistInfo(l,wl,W,H,hand){
+ let rawTipCm = null;
+ let method = "3D Metric";
+
+ // 1. MediaPipe 3D worldLandmarks normalized by 3D palm length (wrist 0 -> middle MCP 9)
+ if (wl && wl[4] && wl[8] && wl[0] && wl[9] && typeof wl[4].x === "number") {
+  const dx = wl[4].x - wl[8].x, dy = wl[4].y - wl[8].y, dz = wl[4].z - wl[8].z;
+  const tipDistM = Math.hypot(dx, dy, dz);
+  const px = wl[0].x - wl[9].x, py = wl[0].y - wl[9].y, pz = wl[0].z - wl[9].z;
+  const palmDistM = Math.hypot(px, py, pz);
+  if (palmDistM > 0.035 && !isNaN(tipDistM)) {
+   rawTipCm = (tipDistM / palmDistM) * userPalmCm;
+   method = "3D Metric";
+  }
+ }
+
+ // 2. Fallback: 2.5D normalized image landmarks with depth z
+ if (rawTipCm === null && l && l[4] && l[8] && l[0] && l[9]) {
+  const dx = (l[4].x - l[8].x) * W, dy = (l[4].y - l[8].y) * H;
+  const palmPx = Math.hypot((l[0].x - l[9].x) * W, (l[0].y - l[9].y) * H);
+  if (palmPx > 10) {
+   const dz = ((l[4].z || 0) - (l[8].z || 0)) * palmPx;
+   const dPix3D = Math.hypot(dx, dy, dz);
+   rawTipCm = (dPix3D / palmPx) * userPalmCm;
+   method = "2.5D Scale";
+  }
+ }
+
+ if (rawTipCm === null || isNaN(rawTipCm) || rawTipCm < 0 || rawTipCm > 45) return null;
+
+ // Velocity-Adaptive Low-Pass Filter (One-Euro filter principle)
+ // Fast motion: alpha -> 0.95 (zero lag on taps). Stationary: alpha -> 0.35 (zero jitter).
+ const s = distState[hand];
+ const prev = s.raw;
+ let smoothed = rawTipCm;
+ if (prev != null) {
+  const delta = Math.abs(rawTipCm - prev);
+  const alpha = Math.min(0.95, Math.max(0.35, 0.35 + 0.60 * (delta / 1.5)));
+  smoothed = alpha * rawTipCm + (1 - alpha) * prev;
+ }
+ s.raw = smoothed;
+ s.lastDetected = performance.now();
+
+ // Soft dynamic zero adaptation: if user pinches tighter than current zeroOffset, adapt softly
+ const curZero = s.zeroOffset || DEFAULT_ZERO_OFFSET;
+ if (smoothed < curZero && smoothed > 0.9) {
+  s.zeroOffset = 0.92 * curZero + 0.08 * smoothed;
+ }
+
+ const effZero = s.zeroOffset || DEFAULT_ZERO_OFFSET;
+ const rawGap = smoothed - effZero;
+ const isTouch = rawGap <= 0.20;
+ const gapCm = isTouch ? 0.0 : Math.max(0, rawGap);
+
+ return { rawCm: smoothed, gapCm, isTouch, effZero, method };
+}
+
+function draw(l,hand,dist){
+ const x=ov.getContext("2d"),W=ov.width,H=ov.height,col=hand==="left"?"#38bdf8":"#4ade80";
+
+ // Hand skeleton
+ x.lineWidth=2.5;x.strokeStyle=col;
+ CON.forEach(([a,b])=>{x.beginPath();x.moveTo(l[a].x*W,l[a].y*H);x.lineTo(l[b].x*W,l[b].y*H);x.stroke()});
+
+ // Non-tip landmark dots
+ x.fillStyle=col;
+ l.forEach((p,idx)=>{
+  if(idx!==4&&idx!==8){x.beginPath();x.arc(p.x*W,p.y*H,3.5,0,Math.PI*2);x.fill()}
+ });
+
+ const x4=l[4].x*W,y4=l[4].y*H,x8=l[8].x*W,y8=l[8].y*H;
+ const isTouch=dist&&dist.isTouch;
+
+ // Caliper span line between thumb tip and index tip
+ x.beginPath();x.moveTo(x4,y4);x.lineTo(x8,y8);
+ x.strokeStyle=isTouch?"#22c55e":"#ef4444";
+ x.lineWidth=isTouch?4.5:3.5;
+ x.stroke();
+
+ // Caliper perpendicular crossbar end-ticks
+ const len=Math.hypot(x8-x4,y8-y4);
+ if(len>0.001){
+  const nx=-(y8-y4)/len,ny=(x8-x4)/len,tick=8;
+  x.lineWidth=2.5;x.strokeStyle=isTouch?"#22c55e":"#fca5a5";
+  x.beginPath();
+  x.moveTo(x4-nx*tick,y4-ny*tick);x.lineTo(x4+nx*tick,y4+ny*tick);
+  x.moveTo(x8-nx*tick,y8-ny*tick);x.lineTo(x8+nx*tick,y8+ny*tick);
+  x.stroke();
+ }
+
+ // Fingertip pads
+ [4,8].forEach(k=>{
+  const px=l[k].x*W,py=l[k].y*H;
+  x.fillStyle=isTouch?"#22c55e":"#ef4444";
+  x.beginPath();x.arc(px,py,7.5,0,Math.PI*2);x.fill();
+  x.strokeStyle="#ffffff";x.lineWidth=2.5;x.stroke();
+  if(isTouch){
+   x.strokeStyle="rgba(34,197,94,0.4)";x.lineWidth=4;
+   x.beginPath();x.arc(px,py,11,0,Math.PI*2);x.stroke();
+  }
+ });
+
+ // Caliper measurement badge
+ if(dist&&typeof dist.gapCm==="number"){
+  const mx=(x4+x8)/2,my=(y4+y8)/2;
+  const text=isTouch?"0.0 cm (Touch)":dist.gapCm.toFixed(1)+" cm";
+  x.save();x.translate(mx,my);x.scale(-1,1);
+  x.font="bold 15px system-ui,-apple-system,sans-serif";
+  const tw=x.measureText(text).width,bw=tw+20,bh=28;
+  x.fillStyle=isTouch?"rgba(20,83,45,0.94)":"rgba(15,23,42,0.92)";
+  x.beginPath();
+  if(x.roundRect)x.roundRect(-bw/2,-bh/2,bw,bh,8);else x.rect(-bw/2,-bh/2,bw,bh);
+  x.fill();
+  x.strokeStyle=isTouch?"#22c55e":(dist.gapCm>8?"#a855f7":"#38bdf8");
+  x.lineWidth=2;x.stroke();
+  x.fillStyle="#ffffff";x.textAlign="center";x.textBaseline="middle";x.fillText(text,0,0);
+  x.restore();
+ }
+
+ // Wrist tracking label
+ x.save();x.translate(l[0].x*W,l[0].y*H+34);x.scale(-1,1);x.fillStyle=col;x.font="bold 20px sans-serif";
+ const wristLabel=hand.toUpperCase()+(dist?` · ${dist.isTouch?"0.0":dist.gapCm.toFixed(1)} cm`:"");
+ x.fillText(wristLabel,0,0);x.restore();
+}
+
+function updateDistUI(dists){
+ if(!dists||!dists.length){
+  if(pv){
+   $("liveDist").textContent="—";
+   $("liveDist").style.color="var(--ac)";
+   $("liveDistDetail").textContent="Hold hand in camera view to measure distance";
+   $("seen").textContent="No hand detected";
+   if($("distMeter"))$("distMeter").style.width="0%";
+  }
+  return;
+ }
+ if(dists.length===1){
+  const d=dists[0],val=d.isTouch?"0.0 cm":d.gapCm.toFixed(1)+" cm";
+  $("liveDist").textContent=val;
+  $("liveDist").style.color=d.isTouch?"#16a34a":"var(--ac)";
+  $("liveDistDetail").textContent=`${d.hand.toUpperCase()} hand: ${val} · Raw 3D: ${d.rawCm.toFixed(1)} cm · Offset: ${d.effZero.toFixed(1)} cm · ${d.method}`;
+  $("seen").textContent=`Tracking: ${d.hand} hand`;
+  const pct=Math.min(100,Math.max(0,(d.gapCm/12.0)*100));
+  if($("distMeter")){
+   $("distMeter").style.width=`${pct}%`;
+   $("distMeter").style.background=d.isTouch?"#22c55e":(d.gapCm>8?"linear-gradient(90deg,#38bdf8,#a855f7)":"linear-gradient(90deg,#22c55e 0%,#38bdf8 100%)");
+  }
+ }else{
+  $("liveDist").textContent=dists.map(d=>`${d.hand==="left"?"L":"R"}: ${d.isTouch?"0.0":d.gapCm.toFixed(1)} cm`).join(" · ");
+  $("liveDist").style.color="var(--ac)";
+  $("liveDistDetail").textContent=dists.map(d=>`${d.hand.toUpperCase()}: ${d.gapCm.toFixed(1)} cm (raw ${d.rawCm.toFixed(1)}cm)`).join(" | ");
+  $("seen").textContent="Tracking: Left + Right hands";
+  const maxGap=Math.max(...dists.map(d=>d.gapCm));
+  const pct=Math.min(100,Math.max(0,(maxGap/12.0)*100));
+  if($("distMeter"))$("distMeter").style.width=`${pct}%`;
+ }
+}
+
+function resetPreviewUI(){
+ $("pv").textContent="Camera preview";$("msg").textContent="—";$("liveDist").textContent="—";
+ $("liveDist").style.color="var(--ac)";
+ $("liveDistDetail").textContent="Start preview to measure live distance in cm";$("distBadge").style.display="none";$("seen").textContent="";
+ if($("distMeter"))$("distMeter").style.width="0%";
+ distState.left.raw=null;distState.right.raw=null;clr();
+}
+
+let pv=false,ps=null;
+$("pv").onclick=async()=>{if(pv){pv=false;return}
+try{await init(2);ps=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480}});const v=$("vid");v.srcObject=ps;await v.play();await ready(v);pv=true;$("pv").textContent="Stop preview";$("msg").textContent="PREVIEW";$("distBadge").style.display="inline-block";let last=-1;
+const lp=()=>{if(!pv){ps.getTracks().forEach(t=>t.stop());resetPreviewUI();return}
+if(v.currentTime!==last){last=v.currentTime;const r=detect(v),hs=r.handedness||r.handednesses||[];clr();
+const dists=[];
+r.landmarks.forEach((l,i)=>{
+ const lab=hs[i]&&hs[i][0]?hs[i][0].categoryName:"Left";
+ const hand=lab==="Left"?"left":"right";
+ const wl=r.worldLandmarks?r.worldLandmarks[i]:null;
+ const dist=getDistInfo(l,wl,ov.width,ov.height,hand);
+ if(dist)dists.push({hand,...dist});
+ draw(l,hand,dist);
+});
+updateDistUI(dists);
+}requestAnimationFrame(lp)};lp()}catch(e){alert(e.message)}};
+
+const EMPTY={landmarks:[],handedness:[],worldLandmarks:[]};
+function detect(v){
+ if(!lm||!v.videoWidth||!v.videoHeight||v.readyState<2||v.srcObject==null||!v.srcObject.active)return EMPTY;
+ try{return lm.detectForVideo(v,performance.now())}catch(e){console.warn("skip frame:",e.message);return EMPTY}}
+async function ready(v){for(let i=0;i<60&&!(v.videoWidth>0&&v.readyState>=2);i++)await new Promise(r=>setTimeout(r,50))}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));let stopFlag=false;$("stop").onclick=()=>stopFlag=true;
+
+function plot(c,ys,label,xs){const x=c.getContext("2d");c.width=c.clientWidth*2;c.height=360;x.clearRect(0,0,c.width,c.height);if(!ys.length)return;
+const mx=Math.max(...ys)*1.1,mn=Math.min(0,...ys),W=c.width,H=c.height,xv=xs||ys.map((_,i)=>i),X=v=>20+(v-xv[0])/((xv[xv.length-1]-xv[0])||1)*(W-40),Y=v=>H-24-(v-mn)/(mx-mn||1)*(H-48);
+x.strokeStyle="#2563eb";x.lineWidth=3;x.beginPath();ys.forEach((v,i)=>i?x.lineTo(X(xv[i]),Y(v)):x.moveTo(X(xv[i]),Y(v)));x.stroke();
+x.fillStyle="#888";x.font="22px sans-serif";x.fillText(label,24,26);return {X,Y,x}}
+
+const K=(a,b)=>`<div class="k"><b>${a}</b><span>${b}</span></div>`;
+function render(r,hand,target){
+ const f=r.features,H=hand[0].toUpperCase()+hand.slice(1);const el=document.createElement("div");
+ const meanCm=f.amp_mean_cm?f.amp_mean_cm.toFixed(1)+" cm":(f.amp_mean*userPalmCm).toFixed(1)+" cm";
+ const maxCm=f.amp_max_cm?f.amp_max_cm.toFixed(1)+" cm":(f.amp_max*userPalmCm).toFixed(1)+" cm";
+ el.innerHTML=`<h3>${H} hand</h3><div class="grid">${K(f.n_taps+(target?" / "+target:""),"Taps detected")+K(f.duration.toFixed(2)+" s","Duration")+K(f.rate.toFixed(2)+"/s","Tapping rate")+
+ K(`${meanCm} <small class="mut">(${f.amp_mean.toFixed(2)} units)</small>`,"Mean tap amplitude")+K(maxCm,"Peak aperture")+K(f.decrement_pct.toFixed(0)+"%","Amplitude decrement")+K(f.interruptions,"Interruptions")+K(f.longest_pause.toFixed(2)+" s","Longest pause")+
+ K(r.rule_score+" / 4","AI Finger Tapping Motor Score (rule-based)")+K(r.ml_score===null?"model not trained":r.ml_score+" / 3+","ML score (first 10 taps)")+K(r.likelihood===null?"&mdash;":(r.likelihood*100).toFixed(0)+"%","Motor-pattern likelihood")}</div>
+ ${r.complete?"":'<p class="warn">Target not reached / too few taps: consider repeating the test.</p>'}
+ <p class="mut">Tap number vs amplitude (% of tap 1)</p><canvas id="a_${hand}"></canvas><p class="mut">Inter-tap intervals (s)</p><canvas id="i_${hand}"></canvas><p class="mut">Detected signal (red = taps)</p><canvas id="s_${hand}"></canvas>
+ <p class="mut">Project-defined score, not an official MDS-UPDRS score.</p>`;$("tapres").appendChild(el);
+ plot($("a_"+hand),r.amp_pct,"%");plot($("i_"+hand),r.iti,"s");const p=plot($("s_"+hand),r.signal.y,"thumb-index distance (hand units)",r.signal.t);
+ if(p)r.signal.peaks_t.forEach(t=>{const i=r.signal.t.findIndex(q=>q>=t);if(i>=0){p.x.fillStyle="#dc2626";p.x.beginPath();p.x.arc(p.X(t),p.Y(r.signal.y[i]),7,0,7);p.x.fill()}})}
+
+$("go").onclick=async()=>{if(pv){pv=false;await sleep(200)}$("go").disabled=true;$("stop").disabled=false;stopFlag=false;$("tapres").innerHTML="";$("liveL").textContent=0;$("liveR").textContent=0;$("seen").textContent="";$("distBadge").style.display="inline-block";distState.left.raw=null;distState.right.raw=null;
+const mode=$("mode").value,man=mode.startsWith("manual_")?mode.split("_")[1]:null,both=mode==="both",target=Math.max(0,parseInt($("target").value)||0);let s;
+try{await init(both?2:1);s=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,frameRate:60}});const v=$("vid");v.srcObject=s;await v.play();await ready(v);
+$("msg").textContent="GET READY";await sleep(2000);$("msg").textContent="START TAPPING";
+const B={left:[],right:[]},S={left:{c:0,mx:0,o:false},right:{c:0,mx:0,o:false}};let t0=performance.now(),lastTs=-1;
+await new Promise(res=>{const loop=()=>{const now=performance.now();
+ const seen=Object.keys(B).filter(k=>B[k].length>20);
+ const done=target>0&&seen.length>=(both?2:1)&&seen.every(k=>S[k].c>=target);
+ if(stopFlag||now-t0>60000||done){res();return}
+ if(v.currentTime!==lastTs){lastTs=v.currentTime;const r=detect(v),hs=r.handedness||r.handednesses||[];
+  clr();const dists=[];
+  r.landmarks.forEach((l,i)=>{const lab=hs[i]&&hs[i][0]?hs[i][0].categoryName:null;if(!lab)return;
+   let hand=lab==="Left"?"left":"right";
+   if(man)hand=man;
+   const wl=r.worldLandmarks?r.worldLandmarks[i]:null;
+   const dist=getDistInfo(l,wl,v.videoWidth,v.videoHeight,hand);
+   if(dist)dists.push({hand,...dist});
+   draw(l,hand,dist);
+   const W=v.videoWidth,Hh=v.videoHeight,g=k=>[l[k].x*W,l[k].y*Hh],row=[now,...g(4),...g(8),...g(0),...g(9)];B[hand].push(row);
+   const d=Math.hypot(row[1]-row[3],row[2]-row[4])/Math.hypot(row[5]-row[7],row[6]-row[8]),c=S[hand];
+   c.mx=Math.max(c.mx*0.995,d);if(!c.o&&d>0.7*c.mx&&c.mx>0.3)c.o=true;else if(c.o&&d<0.3*c.mx){c.o=false;c.c++;$(hand==="left"?"liveL":"liveR").textContent=c.c}});
+  updateDistUI(dists);
+  $("seen").textContent=seen.length?(man?"Recording as: "+man:"Detected: "+seen.join(" + ")):"No hand detected"}
+ requestAnimationFrame(loop)};loop()});
+s.getTracks().forEach(t=>t.stop());clr();$("msg").textContent="Analyzing...";
+let hands=Object.keys(B).filter(k=>B[k].length>=20);
+if(!both&&hands.length>1)hands=[hands.sort((x,y)=>B[y].length-B[x].length)[0]];
+if(!hands.length)throw new Error("No hand detected. Keep the hand fully visible with good light.");
+for(const hand of hands){const rr=await fetch("/api/tapping",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session_id:$("sid").value,hand,frames:B[hand],target,palm_cm:userPalmCm})});
+ const r=await rr.json();if(!rr.ok)throw new Error(hand+": "+r.detail);render(r,hand,target)}
+$("msg").textContent="Done"}catch(e){if(s)s.getTracks().forEach(t=>t.stop());$("msg").textContent="Error";$("tapres").innerHTML=`<p class="warn">${e.message}</p>`}
+$("go").disabled=false;$("stop").disabled=true};
+
+// --- Interactive Drawing Board & Reference Shapes ---
+let currentInputMode = "draw";
+let strokes = [];
+let isDrawing = false;
+let currentStroke = null;
+let strokeIdCounter = 0;
+
+const dCanvas = $("drawCanvas");
+const dCtx = dCanvas.getContext("2d");
+
+function initDrawingCanvas() {
+ const dpr = window.devicePixelRatio || 1;
+ dCanvas.width = 260 * dpr;
+ dCanvas.height = 260 * dpr;
+ dCtx.scale(dpr, dpr);
+ clearCanvas();
+}
+
+function clearCanvas() {
+ strokes = [];
+ currentStroke = null;
+ dCtx.fillStyle = "#ffffff";
+ dCtx.fillRect(0, 0, 260, 260);
+ updateDrawButtons();
+}
+
+function getCanvasCoords(e) {
+ const rect = dCanvas.getBoundingClientRect();
+ const scaleX = 260 / (rect.width || 260);
+ const scaleY = 260 / (rect.height || 260);
+ return {
+  x: (e.clientX - rect.left) * scaleX,
+  y: (e.clientY - rect.top) * scaleY,
+  pressure: e.pressure !== undefined && e.pressure > 0 ? Number(e.pressure.toFixed(2)) : null
+ };
+}
+
+dCanvas.addEventListener("pointerdown", e => {
+ e.preventDefault();
+ dCanvas.setPointerCapture(e.pointerId);
+ isDrawing = true;
+ const pos = getCanvasCoords(e);
+ strokeIdCounter++;
+ const pt = {
+  x: Number(pos.x.toFixed(1)),
+  y: Number(pos.y.toFixed(1)),
+  timestamp: Math.round(performance.now()),
+  pressure: pos.pressure,
+  strokeId: strokeIdCounter
+ };
+ currentStroke = { strokeId: strokeIdCounter, points: [pt] };
+ strokes.push(currentStroke);
+
+ dCtx.beginPath();
+ dCtx.strokeStyle = "#111827";
+ dCtx.lineWidth = 3.2;
+ dCtx.lineCap = "round";
+ dCtx.lineJoin = "round";
+ dCtx.moveTo(pos.x, pos.y);
+ dCtx.lineTo(pos.x, pos.y);
+ dCtx.stroke();
+ updateDrawButtons();
+});
+
+dCanvas.addEventListener("pointermove", e => {
+ if (!isDrawing || !currentStroke) return;
+ e.preventDefault();
+ const pos = getCanvasCoords(e);
+ const pt = {
+  x: Number(pos.x.toFixed(1)),
+  y: Number(pos.y.toFixed(1)),
+  timestamp: Math.round(performance.now()),
+  pressure: pos.pressure,
+  strokeId: strokeIdCounter
+ };
+ currentStroke.points.push(pt);
+
+ dCtx.lineTo(pos.x, pos.y);
+ dCtx.stroke();
+ updateDrawButtons();
+});
+
+function endStroke(e) {
+ if (!isDrawing) return;
+ isDrawing = false;
+ currentStroke = null;
+ updateDrawButtons();
+}
+
+dCanvas.addEventListener("pointerup", endStroke);
+dCanvas.addEventListener("pointercancel", endStroke);
+dCanvas.addEventListener("pointerleave", endStroke);
+
+function undoStroke() {
+ if (!strokes.length) return;
+ strokes.pop();
+ redrawCanvas();
+}
+
+function redrawCanvas() {
+ dCtx.fillStyle = "#ffffff";
+ dCtx.fillRect(0, 0, 260, 260);
+ dCtx.strokeStyle = "#111827";
+ dCtx.lineWidth = 3.2;
+ dCtx.lineCap = "round";
+ dCtx.lineJoin = "round";
+
+ strokes.forEach(s => {
+  if (!s.points || !s.points.length) return;
+  dCtx.beginPath();
+  dCtx.moveTo(s.points[0].x, s.points[0].y);
+  for (let i = 1; i < s.points.length; i++) {
+   dCtx.lineTo(s.points[i].x, s.points[i].y);
+  }
+  if (s.points.length === 1) {
+   dCtx.lineTo(s.points[0].x, s.points[0].y);
+  }
+  dCtx.stroke();
+ });
+ updateDrawButtons();
+}
+
+function updateDrawButtons() {
+ const hasStrokes = strokes.length > 0;
+ let totalPts = 0;
+ for (const s of strokes) totalPts += s.points.length;
+ $("btnUndo").disabled = !hasStrokes;
+ $("btnClear").disabled = !hasStrokes;
+ $("btnAnalyzeDraw").disabled = totalPts < 8;
+}
+
+$("btnUndo").onclick = undoStroke;
+$("btnClear").onclick = clearCanvas;
+
+window.addEventListener("keydown", e => {
+ if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !e.shiftKey) {
+  const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
+  if (tag !== "input" && tag !== "textarea" && tag !== "select") {
+   if (currentInputMode === "draw" && strokes.length) {
+    e.preventDefault();
+    undoStroke();
+   }
+  }
+ }
+});
+
+// Reference SVGs
+function createSpiralSvg() {
+ let d = "M 130 130 ";
+ const turns = 3.6, points = 250, b = 27 / Math.PI;
+ for (let i = 1; i <= points; i++) {
+  const theta = (i / points) * (turns * 2 * Math.PI);
+  const r = b * theta;
+  const x = 130 + r * Math.cos(theta);
+  const y = 130 + r * Math.sin(theta);
+  d += `L ${x.toFixed(1)} ${y.toFixed(1)} `;
+ }
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" width="260" height="260"><circle cx="130" cy="130" r="4.5" fill="#2563eb"/><path d="${d}" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/><circle cx="238" cy="130" r="4.5" fill="#ef4444"/></svg>`;
+}
+
+function createWaveSvg() {
+ let d = "M 20 130 ";
+ for (let x = 20; x <= 240; x += 2) {
+  const y = 130 + 55 * Math.sin(((x - 20) / 220) * 4 * Math.PI);
+  d += `L ${x} ${y.toFixed(1)} `;
+ }
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" width="260" height="260"><circle cx="20" cy="130" r="4.5" fill="#2563eb"/><path d="${d}" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round"/><circle cx="240" cy="130" r="4.5" fill="#ef4444"/></svg>`;
+}
+
+function createTriangleSvg() {
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" width="260" height="260"><polygon points="130,35 230,215 30,215" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linejoin="round"/></svg>`;
+}
+
+function createSquareSvg() {
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" width="260" height="260"><rect x="40" y="40" width="180" height="180" fill="none" stroke="#1e293b" stroke-width="2.8" stroke-linejoin="round"/></svg>`;
+}
+
+function updateReferenceShape() {
+ const k = $("kind").value;
+ let svg = "", label = "";
+ if (k === "spiral") { svg = createSpiralSvg(); label = "Archimedean spiral template (Model trained)"; }
+ else if (k === "wave") { svg = createWaveSvg(); label = "Meander wave template (experimental)"; }
+ else if (k === "triangle") { svg = createTriangleSvg(); label = "Equilateral triangle template (experimental)"; }
+ else if (k === "square") { svg = createSquareSvg(); label = "Square template (experimental)"; }
+ $("refImg").src = "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+ $("refLabel").textContent = label;
+}
+
+$("kind").onchange = updateReferenceShape;
+
+// Input mode tabs
+$("modeDraw").onclick = () => {
+ currentInputMode = "draw";
+ $("modeDraw").className = "tab-btn active";
+ $("modeUpload").className = "tab-btn";
+ $("panelDraw").style.display = "block";
+ $("panelUpload").style.display = "none";
+};
+
+$("modeUpload").onclick = () => {
+ currentInputMode = "upload";
+ $("modeUpload").className = "tab-btn active";
+ $("modeDraw").className = "tab-btn";
+ $("panelDraw").style.display = "none";
+ $("panelUpload").style.display = "block";
+};
+
+// Analyze from Canvas
+$("btnAnalyzeDraw").onclick = async () => {
+ let totalPts = 0;
+ for (const s of strokes) totalPts += s.points.length;
+ if (totalPts < 8) return alert("Please draw the shape on the canvas before analyzing.");
+
+ $("btnAnalyzeDraw").disabled = true;
+ $("btnAnalyzeDraw").textContent = "Analyzing drawing...";
+
+ try {
+  const blob = await new Promise(res => dCanvas.toBlob(res, "image/png"));
+  if (!blob) throw new Error("Canvas export failed");
+
+  const fd = new FormData();
+  fd.append("session_id", $("sid").value);
+  fd.append("kind", $("kind").value);
+  fd.append("file", blob, "canvas_drawing.png");
+
+  const resp = await fetch("/api/drawing", { method: "POST", body: fd });
+  const r = await resp.json();
+
+  if (!r.supported || !r.trained) {
+   $("drresSection").style.display = "block";
+   $("prev").src = dCanvas.toDataURL("image/png");
+   $("gc").style.display = "none";
+   $("drres").innerHTML = `<p class="warn">${r.message || r.detail || "Analysis unsupported"}</p>`;
+   return;
+  }
+
+  $("drresSection").style.display = "block";
+  $("prev").src = dCanvas.toDataURL("image/png");
+  $("gc").style.display = "inline-block";
+  $("gc").src = "data:image/png;base64," + r.gradcam;
+  $("drres").innerHTML = `<div class="grid">
+   <div class="k"><b>${(r.probability * 100).toFixed(0)}%</b><span>PD-pattern likelihood</span></div>
+   <div class="k"><b>${r.score} / 4</b><span>AI Drawing Motor Score (project-defined, not clinical)</span></div>
+  </div>
+  <p class="mut" style="font-size:12px;margin-top:8px">Left: your drawing. Right: Grad-CAM attention heatmap. The current model analyzes the completed drawing image. Trajectory data is recorded separately for future temporal analysis (speed, pauses, stroke dynamics).</p>`;
+
+  window.lastDrawingTrajectory = {
+   sessionId: $("sid").value,
+   kind: $("kind").value,
+   timestamp: Date.now(),
+   strokes: JSON.parse(JSON.stringify(strokes))
+  };
+ } catch (err) {
+  alert("Analysis failed: " + err.message);
+ } finally {
+  $("btnAnalyzeDraw").disabled = false;
+  $("btnAnalyzeDraw").textContent = "Analyze Drawing";
+ }
+};
+
+// Analyze from File Upload
+$("file").onchange = e => {
+ const f = e.target.files[0];
+ if (f) {
+  $("drresSection").style.display = "block";
+  $("prev").src = URL.createObjectURL(f);
+  $("gc").style.display = "none";
+  $("drres").innerHTML = "";
+ }
+};
+
+$("an").onclick = async () => {
+ const f = $("file").files[0];
+ if (!f) return alert("Choose an image");
+ $("an").disabled = true;
+ $("an").textContent = "Analyzing...";
+ try {
+  const fd = new FormData();
+  fd.append("session_id", $("sid").value);
+  fd.append("kind", $("kind").value);
+  fd.append("file", f);
+  const resp = await fetch("/api/drawing", { method: "POST", body: fd });
+  const r = await resp.json();
+  if (!r.supported || !r.trained) {
+   $("drresSection").style.display = "block";
+   $("gc").style.display = "none";
+   $("drres").innerHTML = `<p class="warn">${r.message || r.detail}</p>`;
+   return;
+  }
+  $("drresSection").style.display = "block";
+  $("gc").style.display = "inline-block";
+  $("gc").src = "data:image/png;base64," + r.gradcam;
+  $("drres").innerHTML = `<div class="grid">
+   <div class="k"><b>${(r.probability * 100).toFixed(0)}%</b><span>PD-pattern likelihood</span></div>
+   <div class="k"><b>${r.score} / 4</b><span>AI Drawing Motor Score (project-defined, not clinical)</span></div>
+  </div>
+  <p class="mut" style="font-size:12px;margin-top:8px">Left: uploaded image. Right: Grad-CAM attention heatmap. Uploaded static images cannot provide drawing speed or pause information.</p>`;
+ } catch (err) {
+  alert("Analysis failed: " + err.message);
+ } finally {
+  $("an").disabled = false;
+  $("an").textContent = "Analyze";
+ }
+};
+
+initDrawingCanvas();
+updateReferenceShape();
+
+$("fin").onclick=async()=>{const r=await (await fetch("/api/final/"+$("sid").value)).json();const p=v=>v==null?"n/a":(v*100).toFixed(0)+"%";
+$("finres").innerHTML=r.combined==null?`<p class="warn">${r.label}</p>`:`<div class="grid"><div class="k"><b>${p(r.tapping)}</b><span>Finger tapping</span></div><div class="k"><b>${p(r.drawing)}</b><span>Drawing</span></div><div class="k"><b>${p(r.combined)}</b><span>Combined</span></div></div><div class="big">${r.label}</div><p class="mut">${r.note}</p>`};
+</script></body></html>

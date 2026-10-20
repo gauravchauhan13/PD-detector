@@ -1,68 +1,54 @@
+import sys; from pathlib import Path; sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
-import pytest
+from fastapi.testclient import TestClient
+from features.tapping import analyze
+from dashboard.api import app
 
-from finger_tapping.feature_extractor import extract_tapping_features
-from finger_tapping.measurement import LandmarkFrame, normalized_thumb_index_distance
-from finger_tapping.signal_processing import derivative
-from finger_tapping.tap_detector import detect_taps
+def synth(n=10, rate=4.0, decay=0.0, pause_at=None, fps=30):
+    """Synthetic normalized-distance traces turned into landmark rows (testing the detector only)."""
+    times, t, amps = [], 0.5, []
+    for i in range(n):
+        times.append(t); t += 1 / rate + (1.2 if pause_at == i else 0)
+    T = np.arange(0, t + 0.5, 1 / fps); d = np.full(len(T), 0.1)
+    for i, tp in enumerate(times):
+        a = 0.9 * (1 - decay * i / (n - 1)); d += a * np.exp(-((T - tp) / 0.06) ** 2)
+    rows = [[ti * 1000, 0, 0, d_, 0, 0, 0, 0, 1.0] for ti, d_ in zip(T, d)]
+    return [[r[0], 0, 0, r[3], 0, 0, 0, 0, 1.0] for r in rows]
 
+def test_normal():
+    r = analyze(synth()); assert r["features"]["n_taps"] == 10 and r["rule_score"] <= 1
+def test_decrement():
+    r = analyze(synth(decay=0.6)); assert r["features"]["decrement_pct"] > 25 and r["rule_score"] >= 2
+def test_pause():
+    r = analyze(synth(pause_at=5)); assert r["features"]["arrests"] >= 1 and r["rule_score"] >= 3
+def test_noise_not_counted():
+    rows = [[i * 33, 0, 0, 0.1 + 0.01 * np.random.rand(), 0, 0, 0, 0, 1.0] for i in range(150)]
+    assert analyze(rows)["features"]["n_taps"] == 0
+def test_api():
+    c = TestClient(app); assert c.get("/api/status").status_code == 200
+    r = c.post("/api/tapping", json={"session_id": "t", "hand": "left", "frames": synth()}).json()
+    assert r["model_trained"] is False and r["ml_score"] is None
+    f = c.get("/api/final/t").json(); assert f["combined"] is None and "not trained" in f["label"]
+    assert c.get("/").status_code == 200
 
-def test_normalized_landmark_distance_is_not_reported_as_centimeters() -> None:
-    frame = LandmarkFrame(
-        timestamp=0.0,
-        frame_number=1,
-        handedness="Right",
-        thumb_tip=(0.0, 0.0, 0.0),
-        index_tip=(0.3, 0.4, 0.0),
-        wrist=(0.0, 0.0, 0.0),
-        index_mcp=(0.0, 0.0, 0.0),
-        middle_mcp=(0.0, 1.0, 0.0),
-    )
+def test_unlimited_taps():
+    r = analyze(synth(n=25), target=0)
+    assert r["features"]["n_taps"] == 25 and r["complete"] and r["features_ml"]["n_taps"] == 10 and r["rule_score"] <= 1
+def test_target_not_reached():
+    assert analyze(synth(n=6), target=10)["rule_score"] >= 3
 
-    raw, normalized = normalized_thumb_index_distance(frame)
+def test_palm_cm_scaling():
+    r1 = analyze(synth(), palm_cm=8.5)
+    r2 = analyze(synth(), palm_cm=10.0)
+    assert "amp_mean_cm" in r1["features"]
+    assert "amp_max_cm" in r1["features"]
+    assert r1["features"]["amp_mean_cm"] > 0
+    # Scaling by 10.0 cm vs 8.5 cm should scale cm amplitudes proportionally
+    ratio = r2["features"]["amp_mean_cm"] / r1["features"]["amp_mean_cm"]
+    assert abs(ratio - (10.0 / 8.5)) < 1e-4
 
-    assert raw == pytest.approx(0.5)
-    assert normalized == pytest.approx(0.5)
+def test_api_with_palm_cm():
+    c = TestClient(app)
+    r = c.post("/api/tapping", json={"session_id": "t2", "hand": "right", "frames": synth(), "palm_cm": 9.5}).json()
+    assert r["features"]["amp_mean_cm"] > 0
 
-
-def test_derivative_uses_irregular_timestamps() -> None:
-    timestamps = np.array([0.0, 0.5, 1.5, 3.0])
-    values = 2.0 * timestamps + 1.0
-
-    assert np.allclose(derivative(timestamps, values), 2.0)
-
-
-def test_periodic_signal_produces_taps_and_features() -> None:
-    timestamps = np.linspace(0.0, 9.0, 1801)
-    distance = 1.0 - 0.35 * (0.5 + 0.5 * np.cos(2 * np.pi * timestamps))
-    detection = detect_taps(
-        timestamps,
-        distance,
-        minimum_interval_seconds=0.5,
-        prominence=0.05,
-    )
-
-    features = extract_tapping_features(timestamps, distance, detection)
-
-    assert features["tap_count"] == 8
-    assert features["tap_frequency"] == pytest.approx(8 / 9)
-    assert features["mean_amplitude"] > 0.3
-    assert features["mean_iti"] == pytest.approx(1.0, abs=0.01)
-    assert features["hesitation_count"] == 0
-
-
-def test_decreasing_amplitude_is_measured() -> None:
-    timestamps = np.linspace(0.0, 8.0, 1601)
-    envelope = np.linspace(1.0, 0.3, len(timestamps))
-    distance = 1.0 - 0.35 * envelope * (0.5 + 0.5 * np.cos(2 * np.pi * timestamps))
-    detection = detect_taps(
-        timestamps,
-        distance,
-        minimum_interval_seconds=0.5,
-        prominence=0.02,
-    )
-
-    features = extract_tapping_features(timestamps, distance, detection)
-
-    assert features["amplitude_decrement_percent"] > 0
-    assert features["amplitude_slope"] < 0
