@@ -5,9 +5,11 @@ Measure finger opening rhythm, replay hand landmarks and inspect drawing traject
 
 ![NeuroTrace landing page with a simulated hand and distance trace](docs/media/landing.png)
 
-[Local interactive demo](http://127.0.0.1:8041/#demo) · [Sample research PDF](docs/media/demo.pdf) · [Experiment protocol](docs/EXPERIMENTS.md) · [Engineering guide](docs/README.md)
+[Open NeuroTrace](https://neurotrace-jet.vercel.app/) · [Try the interactive demo](https://neurotrace-jet.vercel.app/#demo) · [Sample research PDF](docs/media/demo.pdf) · [Experiment protocol](docs/EXPERIMENTS.md) · [Engineering guide](docs/README.md)
 
 **Research and education only.** No clinical validation, diagnostic prediction, progression assessment or combined disease risk. Demo measurements are synthetic. Published model metrics come from separate offline experiments.
+
+The hosted version keeps saved sessions in your browser. Server accounts are disabled. PDF generation sends selected measurements and drawing coordinates to the report service with your confirmation.
 
 ## Run locally
 
@@ -126,7 +128,7 @@ Create .env from .env.example and replace POSTGRES_PASSWORD with a unique URL-sa
 docker compose up --build
 ```
 
-Compose binds to [localhost:8000](http://localhost:8000). The standalone Python server above exposes [OpenAPI docs](http://127.0.0.1:8041/docs), [health](http://127.0.0.1:8041/api/v1/health) and [model readiness](http://127.0.0.1:8041/api/v1/models). Run the local Python path for the verified setup. Docker and PostgreSQL execution remain unverified.
+Compose binds to [localhost:8000](http://localhost:8000). The standalone Python server above exposes [OpenAPI docs](http://127.0.0.1:8041/docs), [health](http://127.0.0.1:8041/api/v1/health) and [model readiness](http://127.0.0.1:8041/api/v1/models). Run the local Python path for the verified setup. GitHub Actions built the Docker image successfully. PostgreSQL execution remains unverified.
 
 ## Verification and roadmap
 

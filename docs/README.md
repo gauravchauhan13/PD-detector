@@ -48,6 +48,8 @@ python -m pytest --cov=dashboard --cov=training.compare --cov=features --cov=inf
 
 Use the final command in the full ML environment. The browser script writes screenshots, a demo GIF and PDF to output/playwright. Review visual changes before updating docs/media.
 
-### Vercel preview
+### Vercel deployment
 
 From a clean checkout run python deployment/prepare.py and then vercel deploy scratch/neurotrace --yes. The staging directory contains only the web assets, aggregate experiment summaries, FastAPI and PDF code. Preview mode disables server persistence. Users can save history locally and request transient PDF generation. Use a fresh staging directory on every build.
+
+[Hosted application](https://neurotrace-jet.vercel.app/). The root vercel.json disables [automatic Git deployments](https://vercel.com/docs/project-configuration/git-configuration) because the repository includes offline training dependencies. Use the staged web package for Vercel releases.
