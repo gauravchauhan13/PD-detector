@@ -8,16 +8,16 @@ import numpy as np
 from inference.fusion import fuse, compute_bilateral_tapping_features, LOW_THRESHOLD, HIGH_THRESHOLD
 from inference.facial import predict_facial, status as facial_status
 from preprocessing.quality_control import check_tapping_quality, check_drawing_quality, check_facial_quality
-from features.tapping import FEATURE_NAMES
+from features.tapping import FEATURE_NAMES, SCREENING_FEATURE_NAMES
 from inference.tapping import predict_full
 
 
 def test_tapping_feature_order_and_completeness():
-    """Verify that tapping features are strictly 17-D and match model expectations."""
+    """Verify that tapping model uses strictly 15-D perspective-invariant features."""
     f = {k: 1.0 for k in FEATURE_NAMES}
     res = predict_full(f)
-    assert len(res["feature_vector"]) == 17
-    assert res["feature_names"] == FEATURE_NAMES
+    assert len(res["feature_vector"]) == len(SCREENING_FEATURE_NAMES)
+    assert res["feature_names"] == SCREENING_FEATURE_NAMES
     assert 0.0 <= res["screening_score"] <= 1.0
     assert 0 <= res["motor_impairment_score"] <= 3
 
@@ -91,17 +91,16 @@ def test_fusion_drawing_only_assessment():
 
 
 def test_fusion_bimodal_integration():
-    """Verify bimodal fusion combines tapping and drawing without fabricating multimodal training."""
+    """Incompatible tasks must retain independent outputs."""
     res = fuse(
         left={"screening_score": 0.70, "ml_score": 2, "features": {"rate": 2.0, "decrement_pct": 25.0, "n_taps": 10}},
         right={"screening_score": 0.60, "ml_score": 1, "features": {"rate": 2.4, "decrement_pct": 18.0, "n_taps": 10}},
         draw={"drawing_model_score": 0.68, "kind": "spiral"}
     )
-    assert res["assessment_type"] == "Bimodal Motor Screening (Tapping + Drawing)"
-    assert res["risk_level"] == "elevated"
-    assert 0.0 <= res["combined"] <= 1.0
-    assert "Pending matched multimodal cohort" in res["learned_fusion_status"]
-    assert len(res["reasons"]) >= 3
+    assert res["combined"] is None
+    assert res["risk_level"] == "unavailable"
+    assert res["modalities"]["drawing"]["drawing_model_score"] == 0.68
+    assert res["modalities"]["left"]["screening_score"] == 0.70
 
 
 def test_fusion_threshold_indeterminate_region():
@@ -130,7 +129,7 @@ def test_fusion_future_facial_interface():
         draw={"drawing_model_score": 0.65, "kind": "spiral"},
         facial=mock_facial
     )
-    assert "Trimodal" in res["assessment_type"]
+    assert res["combined"] is None
     assert "Facial Expression Analysis" in res["available_modalities"]
 
 
@@ -168,6 +167,5 @@ def test_no_nan_or_inf_in_reports():
     assert not np.isinf(res_tap["screening_score"])
 
     report = fuse(left={"screening_score": 0.0, "features": f_zeros}, draw={"drawing_model_score": 0.0})
-    assert not np.isnan(report["combined"])
-    assert not np.isinf(report["combined"])
-    assert report["combined"] == 0.0
+    assert report["combined"] is None
+    assert report["modalities"]["left"]["screening_score"] == 0.0

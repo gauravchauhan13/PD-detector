@@ -1,3 +1,5 @@
+> **Historical prototype document.** For current NeuroTrace commands, model evidence and limitations, see the [project overview](../README.md). Earlier risk tiers and cross-task weighting are retired.
+
 # Machine Learning Subsystem Architecture Specification
 ## AI-Based Parkinson's Disease Motor Screening System (`parkinsons_ai`)
 
@@ -70,16 +72,10 @@ Extracted by `features/tapping.py` from 50 Hz resampled signals:
 16. `arrests`: Count of severe freezing episodes exceeding $2.0 \times \text{median(ITI)}$.
 17. `onset_tap`: Tap index (1-based) where persistent amplitude decay begins.
 
-### 2.3 Model Architecture: Random Forest Classifier
-- **Algorithm:** `sklearn.ensemble.RandomForestClassifier`
-- **Parameters:**
-  - `n_estimators`: 500 trees
-  - `criterion`: Gini impurity
-  - `class_weight`: `"balanced"` (inversely proportional to class frequencies)
-  - `min_samples_leaf`: 2 (regularization against single-sample outliers)
-  - `random_state`: 0
-- **Input:** $x \in \mathbb{R}^{17}$ (computed on the first 10 taps to match MDS-UPDRS protocol)
-- **Output:** Predicted motor score $\hat{y} \in \{0, 1, 2, 3+\}$ and motor pattern likelihood $P(\text{score} \ge 1) = 1 - P(y=0)$.
+### 2.3 Model Architecture: Balanced ExtraTrees Classifiers
+- **Algorithm:** `sklearn.ensemble.ExtraTreesClassifier` (`class_weight="balanced"`, `n_estimators=300`, `min_samples_leaf=3`, `max_depth=5` screening / `6` severity)
+- **Input:** $x \in \mathbb{R}^{15}$ (`SCREENING_FEATURE_NAMES`: 14 scale-invariant timing/rhythm/relative-amplitude features + `amp_ratio = amp_min / amp_max`, computed on the first 10 taps). Raw 2D `amp_mean/max/min` are excluded from ML inference to avoid camera-perspective domain shift.
+- **Output:** Binary motor impairment screening score $P(\text{UPDRS} \ge 1)$ (identity-calibrated) and ordinal MDS-UPDRS 3.4 severity estimate $\hat{y} \in \{0, 1, 2, 3\}$.
 
 ---
 

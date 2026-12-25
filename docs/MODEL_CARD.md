@@ -1,3 +1,5 @@
+> **Historical prototype document.** For current NeuroTrace commands, model evidence and limitations, see the [project overview](../README.md). Earlier risk tiers and cross-task weighting are retired.
+
 # Model Cards (Audited Living Engineering Specification)
 ## AI-Based Parkinson's Disease Motor Screening System (`parkinsons_ai`)
 
@@ -22,48 +24,40 @@ The models in this repository provide **quantitative screening assistance, kinem
 
 ## 2. Model Card: Modality A — Finger Tapping Analysis
 
-The finger tapping pipeline evaluates 17 standardized kinematic features (`features/tapping.py`) from 50 Hz resampled landmark time-series captured from video or live webcam. It decouples **Disease Screening** from **Motor Severity**:
+The finger tapping pipeline extracts 17 standardized kinematic features (`features/tapping.py`) from 50 Hz resampled landmark time-series, and feeds the **15 perspective-invariant features** (`SCREENING_FEATURE_NAMES`: excluding raw 2D `amp_mean`, `amp_max`, `amp_min` to prevent camera-framing domain shift) into both ML models:
 
-### 2.1 Task 1: Binary PD Screening Classifier
-- **Artifact Paths:** `models/tapping/screening_clf.joblib`, `models/tapping/calibrator.joblib`
-- **Metadata Path:** `models/tapping/meta.json`
-- **Model Architecture:** Scikit-Learn `GradientBoostingClassifier` (`n_estimators=80, max_depth=3, lr=0.03, subsample=0.8`)
-- **Calibration Method:** Platt scaling (Sigmoid Logistic Regression fit on out-of-fold predictions)
-- **Target Formulation:** $0 = \text{Healthy Control}$, $1 = \text{Parkinson's Disease}$ (True clinical cohort diagnosis)
-- **Cohort Distribution:** HUBU-FIS_FT benchmark ($N=234$ recordings across 118 human participants: 43 Controls / 85 videos, 75 PD Patients / 149 videos)
+### 2.1 Task 1: Binary Motor Screening Classifier
+- **Artifact Paths:** `models/tapping/screening_clf.joblib` (`screening_clf_v2.joblib`), `models/tapping/calibrator.joblib` (`calibrator_v2.joblib`)
+- **Metadata Path:** `models/tapping/meta.json` (retains `v1_baseline_archive`)
+- **Model Architecture:** Scikit-Learn `ExtraTreesClassifier(n_estimators=300, max_depth=5, min_samples_leaf=3, class_weight="balanced")`
+- **Calibration Method:** Identity (raw balanced ExtraTrees probabilities; outperformed unbalanced Platt, balanced Platt, and Temperature scaling on OOF ROC-AUC, PR-AUC, Brier, and Specificity)
+- **Target Formulation:** $0 = \text{Normal Tapping (UPDRS 0)}$, $1 = \text{Impaired Motor Pattern (UPDRS } \ge 1\text{)}$
+- **Cohort Distribution:** HUBU-FIS_FT benchmark ($N=234$ recordings across 118 human participants: 71 UPDRS=0 / 163 UPDRS$\ge$1; 85 CONTROL* / 149 ID*)
 - **Split Scheme:** 5-fold `StratifiedGroupKFold` strictly grouped on `subject_id` (zero participant-level leakage)
 - **Measured Metrics (5-Fold Participant-Isolated CV):**
-  - **ROC-AUC:** `0.7360`
-  - **PR-AUC:** `0.8379`
-  - **Brier Score (Raw):** `0.1992` $\to$ **Calibrated:** `0.1988`
-  - **Default Operating Point (0.50):**
-    - Sensitivity (Recall): `89.93%` (134 / 149 true positive recordings)
-    - Specificity: `43.53%` (37 / 85 true negative recordings)
-    - Balanced Accuracy: `66.73%`
-    - Precision (PPV): `73.63%`
-    - Negative Predictive Value (NPV): `71.15%`
-    - F1-Score: `0.8097`
-- **Validated Operating Thresholds:**
-  - `Low-Risk Pattern`: Score $< 0.45$ (Sensitivity $> 93.3\%$, high-sensitivity screening catch)
-  - `Indeterminate / Borderline`: $0.45 \le \text{Score} < 0.65$
-  - `Elevated Risk Pattern`: Score $\ge 0.65$ (PPV $\ge 75.2\%$, Specificity $\ge 60.0\%$)
-- **Top Kinematic Features by Importance:**
-  1. `amp_mean` (Mean movement aperture): `32.23%`
-  2. `amp_cv` (Aperture coefficient of variation): `16.80%`
-  3. `amp_max` (Peak opening aperture): `10.17%`
-  4. `amp_min` (Minimum opening aperture): `8.67%`
-  5. `iti_min` (Minimum inter-tap interval): `8.63%`
-  6. `iti_cv` (Rhythm variability): `6.75%`
+  - **ROC-AUC:** `0.8144` (v1 baseline: `0.7360`)
+  - **PR-AUC:** `0.9035` (v1 baseline: `0.8379`)
+  - **Brier Score:** `0.1788` (v1 baseline: `0.1988`) | **ECE:** `0.1349`
+  - **Operating Point `0.50`:**
+    - Sensitivity (Recall): `72.39%`
+    - Specificity: `81.69%` (FPR: `18.31%`; v1 baseline: `43.53%` Spec / `56.47%` FPR)
+    - Balanced Accuracy: `77.04%` (v1 baseline: `66.73%`)
+    - Accuracy: `75.21%`
+  - **Operating Boundaries:**
+    - `Low-Risk Pattern`: Score $< 0.45$ (`Sens = 76.1%`, `Spec = 66.2%`)
+    - `Indeterminate / Borderline`: $0.45 \le \text{Score} < 0.60$
+    - `Elevated Risk Pattern`: Score $\ge 0.60$ (`Spec = 90.1%`, `FPR = 9.9%`, `PPV = 93.3%`)
+- **Top Features:** `iti_cv`, `amp_ratio`, `amp_cv`, `iti_max`, `longest_pause`, `decrement_pct`, `rate`
 
 ### 2.2 Task 2: MDS-UPDRS Item 3.4 Motor Severity Model
-- **Artifact Path:** `models/tapping/severity_rf.joblib` (also aliased as `models/tapping/rf.joblib` for backward compatibility)
-- **Model Architecture:** Balanced `RandomForestClassifier` (`n_estimators=300, max_depth=5, min_samples_leaf=3`)
-- **Target Formulation:** MDS-UPDRS Item 3.4 Finger Tapping Rating ($\{0, 1, 2, 3\}$ where 0=Normal, 1=Slight, 2=Mild, 3=Moderate/Severe)
+- **Artifact Path:** `models/tapping/severity_rf.joblib` (`severity_et_v2.joblib`, aliased at `rf.joblib`)
+- **Model Architecture:** Balanced `ExtraTreesClassifier(n_estimators=300, max_depth=6, min_samples_leaf=3, class_weight="balanced")` on `SCREENING_FEATURE_NAMES` (15-D)
+- **Target Formulation:** MDS-UPDRS Item 3.4 Finger Tapping Rating ($\{0, 1, 2, 3\}$)
 - **Measured Ordinal Metrics (5-Fold Subject-Isolated CV):**
-  - **Within-1 Rating Accuracy:** `93.59%` (predictions fall within $\pm 1$ of neurologist ground truth)
-  - **Quadratic Weighted Kappa (QWK):** `0.6665` (substantial inter-rater agreement)
-  - **Mean Absolute Error (MAE):** `0.4829` rating units
-  - **Exact Multi-Class Accuracy:** `58.12%`
+  - **Within-1 Rating Accuracy:** `87.61%`
+  - **Quadratic Weighted Kappa (QWK):** `0.5023`
+  - **Mean Absolute Error (MAE):** `0.6496` rating units
+  - **Exact Multi-Class Accuracy:** `50.00%`
 
 ---
 
@@ -78,18 +72,20 @@ The finger tapping pipeline evaluates 17 standardized kinematic features (`featu
 - **Split Scheme:** 5-fold `StratifiedGroupKFold` on participant IDs (Train: 19 subjects / 150 images, Val: 5 subjects / 30 images, Test: 4 subjects / 24 images; zero patient overlap)
 
 ### 3.2 Preprocessing Standardization
-Inference and training pipelines share an identical single-source transformation:
+Inference and training pipelines share `inference/drawing.py:preprocess`:
 1. Grayscale conversion $\to$ Gaussian blur ($5 \times 5$).
 2. Median blur ($51 \times 51$) illumination division (`cv2.divide`).
 3. Active stroke bounding box crop with 10 px padding.
-4. Square white padding preserving aspect ratio.
-5. $224 \times 224$ bicubic resize $\to$ 3-channel replication $\to$ ImageNet normalization.
+4. Square white padding preserving aspect ratio $\to$ $224 \times 224$ resize (`INTER_AREA`).
+5. Digital stroke-width (`med_r > 1.15`) and tone (`med_int < 85`) standardization (leaves scanned paper drawings unchanged).
+6. 3-channel replication $\to$ ImageNet normalization.
 
 ### 3.3 Calibration & Measured Performance
-- **Validation ROC-AUC:** `0.9306` (93.06%)
-- **Held-Out Test Brier Score (Raw):** `0.2944` $\to$ **Platt Calibrated:** `0.2337` (20.6% error reduction on unseen patients)
-- **Held-Out Test Specificity:** `100.0%` (0 false positives on independent test participants)
-- **Visual Irregularity Index:** The heuristic mapping $\min(4, \lfloor p / 0.2 \rfloor)$ is isolated strictly as a **non-clinical visual UI index** (`non_clinical_index: true`) and does not influence diagnostic reporting or multimodal fusion.
+- **Calibration Method:** Balanced Temperature Scaling (`T = 1.862922` fit on `val` split logits with zero intercept shift; replaces v1 unbalanced Platt `intercept = +1.3487`).
+- **Validation ROC-AUC (`n=30`, 5 subjects):** `0.9306` (`Val Spec@0.60 = 100.0%`, `Val Sens@0.60 = 66.7%`).
+- **Held-Out Test (`n=24`, 4 subjects):** ROC-AUC `0.6597` (image) / `0.7500` (subject); **Test Brier Score:** `0.2944` (raw) $\to$ `0.2650` (Temp-scaled); **Test Specificity at `0.50` / `0.60`:** `100.0%` (`0/12` false positives); **Test Sensitivity:** `25.0%` (`3/12`).
+- **Browser Canvas Invariance:** Synthetic clean spirals & waves (`1.5–5.0 px`) score `0.1349–0.2284` (`Low` tier).
+- **Visual Irregularity Index:** $\min(4, \lfloor p / 0.2 \rfloor)$ is strictly a **model-derived visualization index — non-clinical** (`non_clinical_index: true`).
 - **Grad-CAM Interpretation:** Labeled strictly as *"Regions contributing strongly to the model prediction"* rather than claiming direct proof of micro-tremor or dysgraphia.
 
 ---
@@ -115,10 +111,10 @@ Unilateral motor onset is a cardinal clinical feature of Parkinson's disease. Ta
 - Prohibits claiming multimodal confidence when only a single modality was completed.
 
 ### 4.4 Operating Decision Boundaries
-Validated three-tier operating boundaries:
+Three-tier operating boundaries derived from tapping OOF CV and drawing validation operating tables:
 - **Low-Risk Pattern:** Score $< 0.45$
-- **Indeterminate / Borderline Pattern:** $0.45 \le \text{Score} < 0.62$
-- **Elevated PD-Associated Pattern:** Score $\ge 0.62$
+- **Indeterminate / Borderline Pattern:** $0.45 \le \text{Score} < 0.60$
+- **Elevated PD-Associated Pattern:** Score $\ge 0.60$
 
 ---
 

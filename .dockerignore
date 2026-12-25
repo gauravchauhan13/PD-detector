@@ -1,0 +1,16 @@
+**
+!requirements-web.txt
+!alembic.ini
+!migrations/
+!migrations/**
+!dashboard/
+!dashboard/main.py
+!dashboard/reports.py
+!dashboard/__init__.py
+!dashboard/static/
+!dashboard/static/*.mjs
+!dashboard/static/inter*
+!dashboard/static/neuro*
+!dashboard/static/bench/
+!dashboard/static/bench/**
+**/__pycache__

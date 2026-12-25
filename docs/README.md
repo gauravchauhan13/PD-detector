@@ -1,39 +1,53 @@
-# Engineering Documentation Index
-## AI-Based Parkinson's Disease Motor Screening System (`parkinsons_ai`)
+# NeuroTrace engineering notes
 
-This directory contains the complete technical, architectural, machine learning, and operational documentation suite for `parkinsons_ai`.
+Start with the [project overview](../README.md), [verification log](PROGRESS.md) and [experiment protocol](EXPERIMENTS.md). Earlier project documents and viva material describe a legacy prototype. Its thresholds, weighted fusion, deployment commands and statements of clinical validity do not apply to NeuroTrace.
 
----
+## Run and deploy
 
-## 1. Core System Documentation
+Python 3.12 and a current Chromium browser were used locally. Run commands from the repository root. Install requirements-web.txt, run alembic upgrade head and launch uvicorn dashboard.main:app --no-access-log. Migrations use DATABASE_URL and default to a file called neurotrace.db in the current directory. A PostgreSQL deployment uses postgresql+psycopg with an encoded password. Run migrations once before multiple workers start.
 
-| Document | Purpose | Key Content |
-| :--- | :--- | :--- |
-| **[SRS.md](file:///e:/PD/parkinsons_ai/docs/SRS.md)** | **Software Requirements Specification** | Project scope, regulatory disclaimer, FRs, NFRs, acceptance criteria. |
-| **[Architecture.md](file:///e:/PD/parkinsons_ai/docs/Architecture.md)** | **System Architecture Specification** | Edge-backend topology, component decomposition, data flows, latency budgets. |
-| **[design.md](file:///e:/PD/parkinsons_ai/docs/design.md)** | **User Experience & Interaction Design** | Visual tokens, caliper rendering mechanics, camera preview, facial UI. |
-| **[DEVELOPMENT_GUIDELINES.md](file:///e:/PD/parkinsons_ai/docs/DEVELOPMENT_GUIDELINES.md)** | **Development & Engineering Standards** | Development lifecycle, zero-leakage splitting, coding standards, privacy rules. |
-| **[IMPLEMENTATION_PLAN.md](file:///e:/PD/parkinsons_ai/docs/IMPLEMENTATION_PLAN.md)** | **Implementation Plan & Roadmap** | Historical completed phases (1-4) and planned ML phases (5-15). |
-| **[PROGRESS.md](file:///e:/PD/parkinsons_ai/docs/PROGRESS.md)** | **Project Progress & Status Tracker** | Uninflated status dashboard, component checklist, blockers, next tasks. |
-| **[decision.md](file:///e:/PD/parkinsons_ai/docs/decision.md)** | **Architecture Decision Records (ADR)** | DEC-001 through DEC-006: WebAssembly vision, signal truth, leakage prevention. |
-| **[tech.md](file:///e:/PD/parkinsons_ai/docs/tech.md)** | **Technology Stack Audit** | Implemented libraries and versions vs planned ML candidate frameworks. |
-| **[flow.md](file:///e:/PD/parkinsons_ai/docs/flow.md)** | **System & Modality Flowcharts** | ASCII flowcharts for Tapping, Drawing, Facial, Fusion, and Training. |
+The Docker image serves the web application and published aggregate metrics. It excludes training data and weights. For Compose, set POSTGRES_PASSWORD to a unique URL-safe value in .env before the first start. The database uses a named volume. Run docker compose down to stop the stack and retain that volume. Bind a TLS reverse proxy to the app for remote access. Use HTTPS for cameras outside localhost.
 
----
+Before any public deployment add account creation limits, request size limits, retention and backup policies, access controls and independent privacy review. Use an isolated origin. The prototype stores local summaries in localStorage, server summaries in ordinary database rows and access keys only as digests. A lost key cannot be recovered. Disconnecting clears the active key. Deleting saved entries does not erase active tab memory, downloaded exports or backups. Reload to clear tab memory. Do not use identifiable data.
 
-## 2. Machine Learning & Data Documentation
+## API
 
-| Document | Purpose | Key Content |
-| :--- | :--- | :--- |
-| **[ML_ARCHITECTURE.md](file:///e:/PD/parkinsons_ai/docs/ML_ARCHITECTURE.md)** | **ML Subsystem Architecture** | Tapping RF, Drawing EfficientNet, Facial classifier, Multimodal fusion. |
-| **[DATASET_SPECIFICATION.md](file:///e:/PD/parkinsons_ai/docs/DATASET_SPECIFICATION.md)** | **Dataset Schemas & Management** | Ingestion schemas, subject ID tracking, augmentation, leakage prevention. |
-| **[MODEL_TRAINING_PLAN.md](file:///e:/PD/parkinsons_ai/docs/MODEL_TRAINING_PLAN.md)** | **Training, Evaluation & Ablation Plan** | Hyperparameters, QWK/ROC-AUC metrics, 7-experiment ablation study matrix. |
-| **[MODEL_CARD.md](file:///e:/PD/parkinsons_ai/docs/MODEL_CARD.md)** | **Living Model Cards** | Clinical boundaries, inputs/outputs, intended uses, failure modes, honest metrics. |
-| **[DATASETS.md](file:///e:/PD/parkinsons_ai/docs/DATASETS.md)** | **External Dataset Guide** | Links and acquisition guidelines for HandPD, Kaggle, and PD4T. |
+| Route under /api/v1 | Method | Behavior |
+|---|---|---|
+| health | GET | Check migrated storage |
+| models | GET | Check aggregate files and live release status |
+| accounts | POST | Create a pseudonymous bearer key, shown once |
+| accounts | DELETE | Delete account and its entries |
+| sessions | GET, POST | List or upsert a consented summary |
+| sessions/{session_id} | DELETE | Delete one owned record |
+| report | POST | Render a PDF with an optional previous record of the same task. A drawing can include up to two distinct hand records in the hands array |
 
----
+Account deletion and all session operations require Authorization with a Bearer key. See /docs for schemas. The report endpoint accepts client measurements, which cannot prove capture authenticity. It rejects mixed synthetic and real comparisons. The app sends no camera frames to FastAPI. Real report generation separately requests permission to transmit measurements and a sampled trajectory. Client notes are omitted. Only capture loads third-party MediaPipe assets. Server logs contain method, status and elapsed time when started as documented.
 
-## 3. Regulatory Notice
+## Implementation map
 
-> **Academic Research & Educational Screening Only**  
-> This system is developed for academic research and educational screening purposes. It is not a medical diagnostic device and should not be used as a substitute for assessment by a qualified healthcare professional.
+- dashboard/main.py, dashboard/reports.py and migrations handle storage, consent, readiness, reports and the public asset allowlist.
+- dashboard/static/neuro.html, neuro.css and neuro.mjs implement navigation, theme, session views and the synthetic tour. Inter is bundled with its license.
+- motion.mjs owns client signal extraction. capture.mjs handles video frame timestamps, rendering and pointer events. sessions.mjs owns persistence, comparison and export.
+- training/compare.py, training/experiment.json and training/train_drawing.py run offline comparisons. evaluation/registry.py and evaluation/explain.py publish verified aggregates and procedural examples.
+- tests/browser.py, tests/motion.mjs, tests/test_neuro.py and tests/test_fusion.py cover the new paths and target separation.
+- dashboard/api.py retains legacy local endpoints. Its unversioned APIs use a process dictionary and legacy checkpoints. Never deploy this entry point. inference/fusion.py no longer weights different modalities.
+- Dockerfile, compose.yaml, .dockerignore, .env.example, requirements files, alembic.ini, ruff.toml and .github/workflows/verify.yml define local and CI environments.
+
+## Verification
+
+Install requirements-dev.txt for web and comparison utility tests. The hosted CI job checks this subset and builds the web image. The legacy suite also requires requirements.txt, model files and a compatible MediaPipe environment. Some legacy tests depend on local dataset paths and can return early on other machines. The browser test uses a fresh browser profile, a local synthetic stream and a substituted hand detector. It does not activate a physical camera. Run it against a local server on port 8041.
+
+```sh
+python -m pytest tests/test_neuro.py
+node tests/motion.mjs
+python -m playwright install chromium
+python tests/browser.py
+python -m pytest --cov=dashboard --cov=training.compare --cov=features --cov=inference --cov=preprocessing.quality_control
+```
+
+Use the final command in the full ML environment. The browser script writes screenshots, a demo GIF and PDF to output/playwright. Review visual changes before updating docs/media.
+
+### Vercel preview
+
+From a clean checkout run python deployment/prepare.py and then vercel deploy scratch/neurotrace --yes. The staging directory contains only the web assets, aggregate experiment summaries, FastAPI and PDF code. Preview mode disables server persistence. Users can save history locally and request transient PDF generation. Use a fresh staging directory on every build.

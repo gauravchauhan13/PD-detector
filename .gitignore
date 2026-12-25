@@ -32,3 +32,10 @@ data/raw/*
 !data/raw/**/.gitkeep
 data/sessions/*
 !data/sessions/**/.gitkeep
+
+*.db
+runs/
+mlruns/
+output/
+.ruff_cache/
+.env

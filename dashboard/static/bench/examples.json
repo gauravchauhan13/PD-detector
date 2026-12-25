@@ -1,0 +1,75 @@
+{
+  "rows": [
+    {
+      "hz": 1,
+      "base": 0.040374867618083954,
+      "effects": {
+        "ml_n_taps": 0.0,
+        "ml_duration": 2.295760154724121,
+        "ml_rate": 0.0,
+        "ml_iti_mean": 0.0,
+        "ml_iti_min": 0.2281641960144043,
+        "ml_iti_max": 0.5042338371276855,
+        "ml_iti_cv": 0.11685840785503387,
+        "ml_amp_mean": 0.8889383673667908,
+        "ml_amp_max": 0.5550212860107422,
+        "ml_amp_min": 0.5665349960327148,
+        "ml_amp_cv": -1.2426624298095703,
+        "ml_decrement_pct": 0.3471353054046631,
+        "ml_amp_slope": 0.24983936548233032,
+        "ml_interruptions": 0.0,
+        "ml_longest_pause": 0.0,
+        "ml_arrests": 0.0,
+        "ml_onset_tap": 0.0
+      }
+    },
+    {
+      "hz": 2,
+      "base": 0.040374867618083954,
+      "effects": {
+        "ml_n_taps": 0.0,
+        "ml_duration": 0.2579776644706726,
+        "ml_rate": 0.0,
+        "ml_iti_mean": 0.0,
+        "ml_iti_min": -0.19235385954380035,
+        "ml_iti_max": 0.012196041643619537,
+        "ml_iti_cv": 0.11685840785503387,
+        "ml_amp_mean": 1.4683507680892944,
+        "ml_amp_max": 0.9418655037879944,
+        "ml_amp_min": 0.9068460464477539,
+        "ml_amp_cv": -0.6289213299751282,
+        "ml_decrement_pct": 0.38489091396331787,
+        "ml_amp_slope": 0.24983936548233032,
+        "ml_interruptions": 0.0,
+        "ml_longest_pause": 0.0,
+        "ml_arrests": 0.0,
+        "ml_onset_tap": 0.0
+      }
+    },
+    {
+      "hz": 3,
+      "base": 0.040374867618083954,
+      "effects": {
+        "ml_n_taps": 0.0,
+        "ml_duration": 0.8390220403671265,
+        "ml_rate": 0.0,
+        "ml_iti_mean": 0.0,
+        "ml_iti_min": 0.3289240300655365,
+        "ml_iti_max": 0.012196041643619537,
+        "ml_iti_cv": 0.11685840785503387,
+        "ml_amp_mean": 1.4683507680892944,
+        "ml_amp_max": 0.9418655037879944,
+        "ml_amp_min": 0.9068460464477539,
+        "ml_amp_cv": -0.6289213299751282,
+        "ml_decrement_pct": 0.38489091396331787,
+        "ml_amp_slope": 0.24983936548233032,
+        "ml_interruptions": 0.0,
+        "ml_longest_pause": 0.0,
+        "ml_arrests": 0.0,
+        "ml_onset_tap": 0.0
+      }
+    }
+  ],
+  "cnn": "b72d07636cefcea8e00360b392b29d02e0231e2fb28fc7810b6ef3604bc2fa53",
+  "xgb": "4d99956561acc9c48df4933b7653e9de0ab53c11260dd749b76dfa1369376180"
+}

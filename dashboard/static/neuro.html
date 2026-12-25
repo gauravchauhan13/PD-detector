@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>NeuroTrace · Motor research</title>
+    <link rel="stylesheet" href="/static/neuro.css" />
+  </head>
+  <body>
+    <a href="#content" class="skip" id="skip">Skip navigation</a>
+    <header>
+      <a class="brand" href="#home"
+        ><svg viewBox="0 0 36 36" width="36" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#097c73" />
+          <path
+            d="M5 19H11L15 8L21 28L25 16H31"
+            stroke="white"
+            stroke-width="2.6"
+            fill="none"
+            stroke-linejoin="round"
+          />
+        </svg>
+        NeuroTrace</a
+      >
+      <div class="row">
+        <a href="#dashboard">Assessment</a>
+        <details id="more">
+          <summary>Menu</summary>
+          <nav>
+            <a href="#history">History</a><a href="#compare">Compare</a
+            ><a href="#models">Models</a><a href="#research">Research</a
+            ><a href="#settings">Privacy</a>
+          </nav>
+        </details>
+        <button id="theme" aria-label="Switch light or dark mode">◐</button>
+      </div>
+    </header>
+    <aside id="tour"></aside>
+    <main id="content" tabindex="-1"></main>
+    <footer>
+      Research and education only. NeuroTrace is not a medical device or a
+      substitute for professional assessment.
+      <a href="#settings">Privacy & settings</a>
+    </footer>
+    <script type="module" src="/static/neuro.mjs"></script>
+  </body>
+</html>

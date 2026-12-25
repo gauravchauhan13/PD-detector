@@ -1,32 +1,12 @@
-"""Late Fusion Engine and Explainable Clinical Screening Report Generator.
-Integrates:
-1. Finger Tapping Kinematics (HUBU-FIS_FT Calibrated Classifier + MDS-UPDRS Severity RF)
-2. Shape Drawing Analysis (HandPD EfficientNet-B0 Calibrated Model)
-3. Facial Motor Analysis (Planned Third Modality Interface)
-
-Methodological Standards:
-- Zero Data Leakage / Subject-Isolated Validation
-- Calibrated Probability Scales across modalities
-- Transparent Multimodal Status (Explicit single-modality vs multimodal labelling)
-- No Artificial / Fabricated Multimodal Pairing (Learned fusion pending matched cohort)
-- Three-tier Validated Operating Regions (Low-Risk, Indeterminate, Elevated)
-- Strictly Non-Diagnostic, Responsible Clinical Language
-"""
+"""Legacy single-task reports. Cross-target prediction fusion is unavailable."""
 from typing import Dict, Any, Optional, List, Tuple
 import numpy as np
 
-# Statistically grounded operating boundaries derived from held-out validation cross-validation
-# Tapping: Thr 0.45 -> Sens: 91.9%, Spec: 35.3%; Thr 0.65 -> PPV: 76.1%, Spec: 61.2%
-# Drawing: Thr 0.40 -> Sens: 83.3%, Spec: 91.7%; Thr 0.60 -> Sens: 83.3%, Spec: 100.0%
+# Operating boundaries derived from 5-fold subject-grouped CV (Tapping) & Val split (Drawing)
+# Tapping (ExtraTrees_bal): Thr 0.45 -> Sens: 76.1%, Spec: 66.2%; Thr 0.60 -> Spec: 90.1%, PPV: 93.3%
+# Drawing (TempScale T=1.86): Thr 0.45 -> Sens: 83.3%, Spec: 91.7%; Thr 0.60 -> Sens: 66.7%, Spec: 100.0%
 LOW_THRESHOLD = 0.45
-HIGH_THRESHOLD = 0.62
-
-# Modality weights for baseline late fusion
-W_TAP_BILATERAL = 0.55
-W_TAP_UNILATERAL = 0.45
-W_DRAWING = 0.45
-W_FACIAL = 0.35  # Reserved for future facial modality
-
+HIGH_THRESHOLD = 0.60
 
 def compute_bilateral_tapping_features(
     left_data: Optional[Dict[str, Any]],
@@ -114,148 +94,41 @@ def compute_bilateral_tapping_features(
     }
 
 
-def _build_tapping_reasons(hand_name: str, data: Dict[str, Any]) -> List[Dict[str, str]]:
-    """Generates objective, pathophysiologically grounded reason cards for tapping kinematics."""
-    reasons = []
+def _build_tapping_reasons(hand_name, data):
     f = data.get("features") or {}
-    rate = f.get("rate", 0.0)
-    decrement = f.get("decrement_pct", 0.0)
-    iti_cv = f.get("iti_cv", 0.0)
-    arrests = f.get("arrests", 0)
-    interruptions = f.get("interruptions", 0)
-    amp_mean_cm = f.get("amp_mean_cm", 0.0)
-    amp_max_cm = f.get("amp_max_cm", 0.0)
-
-    # 1. Bradykinesia / Motor Speed
-    if rate > 0:
-        if rate < 2.0:
-            reasons.append({
-                "modality": f"Finger Tapping ({hand_name})",
-                "category": "Bradykinesia & Motor Speed",
-                "severity": "elevated",
-                "finding": f"Marked tapping deceleration ({rate:.1f} taps/sec)",
-                "rationale": f"Tapping frequency of {rate:.1f} Hz is significantly below the normal voluntary motor threshold (>= 3.0 Hz), indicating bradykinesia."
-            })
-        elif rate < 2.8:
-            reasons.append({
-                "modality": f"Finger Tapping ({hand_name})",
-                "category": "Bradykinesia & Motor Speed",
-                "severity": "moderate",
-                "finding": f"Mild motor slowing ({rate:.1f} taps/sec)",
-                "rationale": f"Tapping frequency of {rate:.1f} Hz reflects moderate motor hesitation compared to healthy cadence."
-            })
-        else:
-            reasons.append({
-                "modality": f"Finger Tapping ({hand_name})",
-                "category": "Bradykinesia & Motor Speed",
-                "severity": "normal",
-                "finding": f"Preserved tapping cadence ({rate:.1f} taps/sec)",
-                "rationale": f"Tapping frequency ({rate:.1f} Hz) is maintained within normal voluntary physiological limits."
-            })
-
-    # 2. Progressive Amplitude Decrement (Fatigue / Hypometria)
-    if decrement >= 28.0:
-        reasons.append({
-            "modality": f"Finger Tapping ({hand_name})",
-            "category": "Amplitude Decrement & Motor Fatigue",
-            "severity": "elevated",
-            "finding": f"Prominent amplitude decrement ({decrement:.0f}% decay)",
-            "rationale": f"Opening aperture decayed by {decrement:.0f}% across the sequence. Progressive amplitude reduction during repetitive motion is a classic clinical hallmark of Parkinsonian motor exhaustion."
-        })
-    elif decrement >= 16.0:
-        reasons.append({
-            "modality": f"Finger Tapping ({hand_name})",
-            "category": "Amplitude Decrement & Motor Fatigue",
-            "severity": "moderate",
-            "finding": f"Moderate amplitude decline ({decrement:.0f}% decay)",
-            "rationale": f"Opening aperture diminished by {decrement:.0f}% during later cycles, indicating mild motor fatigue."
-        })
-    elif f.get("n_taps", 0) >= 4:
-        reasons.append({
-            "modality": f"Finger Tapping ({hand_name})",
-            "category": "Amplitude Decrement & Motor Fatigue",
-            "severity": "normal",
-            "finding": f"Stable movement amplitude ({decrement:.0f}% decay)",
-            "rationale": "Finger aperture was maintained consistently throughout the test sequence without pathological decrement."
-        })
-
-    # 3. Rhythm Regularity & Freezing
-    if arrests >= 1 or interruptions >= 2 or iti_cv >= 0.25:
-        reasons.append({
-            "modality": f"Finger Tapping ({hand_name})",
-            "category": "Rhythm Regularity & Motor Freezing",
-            "severity": "elevated",
-            "finding": f"Dysrhythmia & motor pauses ({arrests} arrests, {interruptions} pauses, ITI CV: {iti_cv:.2f})",
-            "rationale": "High variability in inter-tap intervals with intermittent hesitations or motor blocks reflects impaired basal ganglia rhythm generation."
-        })
-    elif interruptions >= 1 or iti_cv >= 0.18:
-        reasons.append({
-            "modality": f"Finger Tapping ({hand_name})",
-            "category": "Rhythm Regularity & Motor Freezing",
-            "severity": "moderate",
-            "finding": f"Mild rhythm variation (ITI CV: {iti_cv:.2f})",
-            "rationale": "Minor pacing variations observed during repetitive tapping cycles."
-        })
-    elif f.get("n_taps", 0) >= 4:
-        reasons.append({
-            "modality": f"Finger Tapping ({hand_name})",
-            "category": "Rhythm Regularity & Motor Freezing",
-            "severity": "normal",
-            "finding": f"Consistent tapping periodicity (ITI CV: {iti_cv:.2f})",
-            "rationale": "Taps executed with uniform cadence and steady rhythmic periodicity."
-        })
-
-    # 4. Movement Excursion
-    if 0 < amp_mean_cm < 2.2:
-        reasons.append({
-            "modality": f"Finger Tapping ({hand_name})",
-            "category": "Spatial Movement Aperture",
-            "severity": "moderate",
-            "finding": f"Constricted movement aperture (Mean: {amp_mean_cm:.1f} cm, Peak: {amp_max_cm:.1f} cm)",
-            "rationale": "Reduced fingertip separation (hypometria) throughout repetitive movements."
-        })
-
-    return reasons
-
-
-def _build_drawing_reasons(data: Dict[str, Any]) -> List[Dict[str, str]]:
-    """Generates objective, responsible reason cards for drawing analysis."""
+    if not f:
+        return []
     reasons = []
-    p = data.get("drawing_model_score")
-    if p is None:
-        p = data.get("probability")
-    kind = data.get("kind", "spiral")
-    kind_label = "Archimedean spiral" if kind == "spiral" else "Meander wave"
-
-    if p is None:
-        return reasons
-
-    if p >= 0.60:
+    if "rate" in f and "n_taps" in f:
+        timing = "The model uses up to the first ten taps."
+        if "iti_max" in f and "iti_cv" in f:
+            timing += (f" Longest interval {f['iti_max']:.2f} s. "
+                       f"Interval variation {100*f['iti_cv']:.1f}%.")
         reasons.append({
-            "modality": f"Drawing Analysis ({kind_label})",
-            "category": "Visuomotor Stability & Stroke Pattern",
-            "severity": "elevated",
-            "finding": f"Elevated PD-associated stroke pattern (calibrated score: {p * 100:.0f}%)",
-            "rationale": f"Convolutional neural network identified trajectory oscillations, stroke tremor, and irregular spatial progression in the {kind_label}. Grad-CAM heatmaps highlight regions contributing strongly to the model prediction."
+            "modality": hand_name, "category": "Timing", "severity": "measured",
+            "finding": f"{f['n_taps']} taps at {f['rate']:.2f} taps per second",
+            "rationale": timing
         })
-    elif p >= 0.40:
+    if "decrement_pct" in f:
         reasons.append({
-            "modality": f"Drawing Analysis ({kind_label})",
-            "category": "Visuomotor Stability & Stroke Pattern",
-            "severity": "moderate",
-            "finding": f"Borderline trajectory irregularities (calibrated score: {p * 100:.0f}%)",
-            "rationale": f"Mild stroke deviation or boundary unevenness detected in {kind_label} drawing."
+            "modality": hand_name, "category": "Movement range", "severity": "measured",
+            "finding": f"Opening amplitude decreased by {f['decrement_pct']:.1f}%" if f["decrement_pct"] > 0 else "No decrease in opening amplitude",
+            "rationale": "Compares the average opening of the last few taps with the first few, using up to three taps at each end."
         })
-    else:
-        reasons.append({
-            "modality": f"Drawing Analysis ({kind_label})",
-            "category": "Visuomotor Stability & Stroke Pattern",
-            "severity": "normal",
-            "finding": f"Preserved stroke trajectory (calibrated score: {p * 100:.0f}%)",
-            "rationale": "Drawing demonstrated smooth, continuous stroke curvature with uniform spacing and absence of prominent motor tremor."
-        })
-
     return reasons
+
+
+def _build_drawing_reasons(data):
+    score = data.get("drawing_model_score", data.get("probability"))
+    if score is None:
+        return []
+    return [{
+        "modality": "Drawing",
+        "category": data.get("kind", "Image").title(),
+        "severity": "measured",
+        "finding": f"Image model index {score*100:.0f}/100",
+        "rationale": "The model processes a still image. It cannot measure pen speed or determine whether tremor is present."
+    }]
 
 
 def fuse(
@@ -332,43 +205,32 @@ def fuse(
             "note": "Screening prototype only; does not provide a medical diagnosis."
         }
 
-    # 4. Modality Weighting & Baseline Late Fusion
-    components = []
+    scores = [v for v in (tap_score, draw_score, face_score) if v is not None]
+    n_modalities = len(scores)
+    if n_modalities > 1 or face_score is not None:
+        return {
+            "combined": None, "risk_level": "unavailable",
+            "assessment_type": "Independent measurements",
+            "available_modalities": available_modalities,
+            "missing_modalities": missing_modalities,
+            "modalities": {"left": s_left, "right": s_right, "drawing": s_draw, "facial": s_facial},
+            "learned_fusion_status": "Unavailable. Targets differ and no paired validation is available.",
+        }
+    combined_score = scores[0]
+    assessment_type = "Single-Modality Drawing Screening"
     if tap_score is not None:
-        w_tap = W_TAP_BILATERAL if bi_tap["bilateral_tested"] else W_TAP_UNILATERAL
-        components.append((tap_score, w_tap, "Tapping"))
-    if draw_score is not None:
-        components.append((draw_score, W_DRAWING, "Drawing"))
-    if face_score is not None:
-        components.append((face_score, W_FACIAL, "Facial"))
+        assessment_type = "Single-Modality Finger Tapping Screening" + (" (Bilateral)" if bi_tap["bilateral_tested"] else " (Unilateral)")
 
-    total_weight = sum(w for _, w, _ in components)
-    combined_score = round(sum(s * w for s, w, _ in components) / total_weight, 4)
-
-    # 5. Determine Assessment Type
-    n_modalities = len(components)
-    if n_modalities == 1:
-        if tap_score is not None:
-            assessment_type = "Single-Modality Finger Tapping Screening" + (" (Bilateral)" if bi_tap["bilateral_tested"] else " (Unilateral)")
-        elif draw_score is not None:
-            assessment_type = "Single-Modality Drawing Screening"
-        else:
-            assessment_type = "Single-Modality Facial Screening"
-    elif n_modalities == 2:
-        assessment_type = "Bimodal Motor Screening (Tapping + Drawing)"
-    else:
-        assessment_type = "Trimodal Multimodal Screening (Tapping + Drawing + Facial)"
-
-    # 6. Apply Validated Operating Thresholds
+    # Historical single-task thresholds
     if combined_score < LOW_THRESHOLD:
         risk_level = "low"
-        label_text = "Low-Risk Pattern"
+        label_text = "Lower model score"
     elif combined_score < HIGH_THRESHOLD:
         risk_level = "indeterminate"
         label_text = "Indeterminate / Borderline Pattern"
     else:
         risk_level = "elevated"
-        label_text = "Elevated PD-Associated Pattern"
+        label_text = "Higher model score"
 
     # 7. Assemble Structured Clinical Reasons
     reasons = []
@@ -377,39 +239,17 @@ def fuse(
     asymmetry_data = None
     if bi_tap["bilateral_tested"]:
         diff = bi_tap["tap_asymmetry"]
-        worse_hand = bi_tap["worse_hand"]
-        better_hand = bi_tap["better_hand"]
-        worse_p = bi_tap["tap_max"]
-        better_p = bi_tap["tap_min"]
-
-        if diff >= 0.20:
-            asymmetry_finding = {
-                "modality": "Bilateral Comparison",
-                "category": "Motor Lateralization & Asymmetry",
-                "severity": "elevated",
-                "finding": f"Marked bilateral motor asymmetry ({worse_hand} side dominant: {worse_p * 100:.0f}% vs {better_p * 100:.0f}%)",
-                "rationale": f"{worse_hand} hand exhibited markedly greater motor impairment than the contralateral {better_hand} hand ({diff * 100:.0f}% lateralization disparity). Unilateral or asymmetric motor onset is a cardinal clinical feature of Parkinsonian neurodegeneration."
-            }
-            reasons.append(asymmetry_finding)
-            asymmetry_data = {
-                "detected": True,
-                "worse_hand": worse_hand,
-                "difference_pct": round(diff * 100, 1),
-                "summary": f"Marked lateralization favoring {worse_hand} hand."
-            }
-        else:
-            reasons.append({
-                "modality": "Bilateral Comparison",
-                "category": "Motor Lateralization & Asymmetry",
-                "severity": "normal",
-                "finding": f"Symmetric bilateral performance (Disparity: {diff * 100:.0f}%)",
-                "rationale": "Both hands exhibited comparable kinematic profiles without prominent lateralization."
-            })
-            asymmetry_data = {
-                "detected": False,
-                "difference_pct": round(diff * 100, 1),
-                "summary": "Symmetric motor performance."
-            }
+        asymmetry_data = {
+            "detected": diff >= 0.20,
+            "worse_hand": bi_tap["worse_hand"],
+            "difference_pct": round(diff * 100, 1),
+            "summary": "Absolute difference between the two hand scores."
+        }
+        reasons.append({
+            "modality": "Both hands", "category": "Comparison", "severity": "measured",
+            "finding": f"The two model scores differ by {diff*100:.1f} points out of 100.",
+            "rationale": "Compare the traces and recording conditions for each hand."
+        })
 
     # Add hand-specific reasons
     if s_left:
@@ -419,46 +259,17 @@ def fuse(
     if s_draw:
         reasons.extend(_build_drawing_reasons(s_draw))
 
-    # 8. Executive Narrative and Responsible Recommendations
-    elevated_reasons = [r["category"] for r in reasons if r["severity"] == "elevated"]
-
-    if risk_level == "elevated":
-        drivers = " and ".join(elevated_reasons[:2]) if elevated_reasons else "repetitive kinematic degradation"
-        executive_summary = (
-            f"Experimental screening identified an elevated PD-associated motor pattern (screening index: {combined_score * 100:.0f}%). "
-            f"Key contributing factors include {drivers}. "
-            f"Quantitative kinematics demonstrated significant deviation from healthy normative baselines."
-        )
-        recommendations = [
-            "Formal clinical consultation with a movement disorder neurologist is strongly recommended.",
-            "Perform comprehensive clinical MDS-UPDRS Part III motor examination including cogwheel rigidity, resting tremor, and postural stability.",
-            "Investigate potential differential diagnoses, including drug-induced parkinsonism or essential tremor.",
-            "Do not alter or initiate any medical treatment based on this experimental screening tool."
-        ]
-    elif risk_level == "indeterminate":
-        executive_summary = (
-            f"Experimental screening identified an indeterminate or borderline motor pattern (screening index: {combined_score * 100:.0f}%). "
-            f"Mild movement slowing or slight trajectory irregularities were observed, but findings do not clearly distinguish early Parkinsonian signs from normal physiological fatigue, joint stiffness, or mild essential tremor."
-        )
-        recommendations = [
-            "Repeat the assessment in 3 to 6 months to monitor for potential motor symptom progression.",
-            "Evaluate non-parkinsonian confounders such as fatigue, stress, arthritis, or caffeine intake.",
-            "Consult a physician if motor difficulties noticeably affect daily activities or fine motor coordination."
-        ]
-    else:
-        executive_summary = (
-            f"Experimental screening identified a low-risk motor pattern (screening index: {combined_score * 100:.0f}%). "
-            f"Tapping cadence, movement amplitude stability, rhythm regularity, and drawing smoothness were consistent with expected normal physiological performance."
-        )
-        recommendations = [
-            "The assessed motor tasks did not show a strong PD-associated pattern according to the current experimental model.",
-            "Continue routine wellness checkups.",
-            "Seek medical consultation if new, progressive motor symptoms (such as resting tremor or limb stiffness) develop."
-        ]
-
-    # Confidence note for single-modality
-    if n_modalities == 1:
-        executive_summary += " Note: This result is based on a single modality. Multimodal screening provides greater diagnostic fidelity."
+    # Describe only the tasks actually measured.
+    scope = "a single modality" if n_modalities == 1 else f"{n_modalities} modalities"
+    executive_summary = (
+        f"The research index is {combined_score * 100:.0f}/100 across {scope}. "
+        "The bands describe model output. They cannot estimate your chance of Parkinson's disease."
+    )
+    recommendations = [
+        "Check the recorded tap count and drawing preview before interpreting the scores.",
+        "Repeat any task affected by tracking loss or an incomplete trace.",
+        "The combined index uses experimental weights and has no clinical validation."
+    ]
 
     # 9. Structure Separate Screening and Severity Findings
     findings = {

@@ -1,10 +1,13 @@
+-r requirements-web.txt
+xgboost==2.1.4
 numpy
 pandas
 scipy
-scikit-learn
+scikit-learn==1.5.2
 joblib
 opencv-python
-mediapipe
+mediapipe==0.10.14
+protobuf==4.25.8
 torch
 torchvision
 grad-cam

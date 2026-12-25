@@ -1,0 +1,28 @@
+name: NeuroTrace
+on: [push, pull_request]
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    env:
+      MODULES: dashboard/main.py dashboard/reports.py migrations training/compare.py training/train_drawing.py evaluation/explain.py evaluation/registry.py tests/test_neuro.py tests/browser.py
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check $MODULES && ruff format --check $MODULES
+      - run: npx --yes prettier@3.5.3 --check dashboard/static/*.mjs dashboard/static/neuro.css dashboard/static/neuro.html tests/motion.mjs
+      - run: node tests/motion.mjs
+      - run: python -m pytest tests/test_neuro.py --cov=dashboard.main --cov=dashboard.reports
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          alembic upgrade head
+          uvicorn dashboard.main:app --port 8041 --no-access-log &
+          for i in {1..20}; do curl -fsS http://localhost:8041/api/v1/health && break || sleep 1; done
+          python tests/browser.py
+      - run: docker build -t neurotrace .
+

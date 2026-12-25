@@ -1,3 +1,5 @@
+> **Historical prototype document.** For current NeuroTrace commands, model evidence and limitations, see the [project overview](../README.md). Earlier risk tiers and cross-task weighting are retired.
+
 # Datasets (download yourself; they cannot be bundled)
 | Dataset | Where | Use |
 |---|---|---|

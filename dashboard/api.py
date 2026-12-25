@@ -4,19 +4,20 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fastapi import FastAPI, File, Form, UploadFile, HTTPException
-from fastapi.responses import FileResponse
+from dashboard.main import app as neurotrace
 from pydantic import BaseModel
 
 from features.tapping import analyze
 from preprocessing.extract_landmarks import video_to_frames
 from preprocessing.quality_control import check_tapping_quality
 from inference import tapping as tap, drawing as draw, facial as face
+
 from inference.fusion import fuse
 from utils.common import DISCLAIMER
 
 app = FastAPI(title="Parkinson's AI Screening (research only)")
 SESS: dict = {}
-STATIC = Path(__file__).parent / "static"
+
 
 
 class TapIn(BaseModel):
@@ -25,11 +26,6 @@ class TapIn(BaseModel):
     frames: list[list[float]]
     target: int = 10   # 0 = unlimited
     palm_cm: float = 8.5
-
-
-@app.get("/")
-def home():
-    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/status")
@@ -58,6 +54,7 @@ def tapping(b: TapIn):
 
     pred = tap.predict_full(r["features_ml"])
     r.update(
+        disclaimer=DISCLAIMER,
         hand=b.hand,
         ai_score_rule=r["rule_score"],
         ml_score=pred["motor_impairment_score"],
@@ -114,6 +111,7 @@ async def tapping_video(
 
         pred = tap.predict_full(r["features_ml"])
         r.update(
+            disclaimer=DISCLAIMER,
             hand=eff_hand,
             detected_hand=detected_hand,
             ai_score_rule=r["rule_score"],
@@ -171,7 +169,7 @@ async def drawing(session_id: str = Form(...), kind: str = Form(...), file: Uplo
         "kind": kind,
         "quality": r.get("quality")
     }
-    return {"supported": True, "trained": True, "kind": kind, **r}
+    return {"supported": True, "trained": True, "kind": kind, "disclaimer": DISCLAIMER, **r}
 
 
 @app.get("/api/final/{sid}")
@@ -180,3 +178,7 @@ def final(sid: str):
     out = fuse(session=s)
     out["disclaimer"] = DISCLAIMER
     return out
+
+
+# Keep old local launch commands usable. Deploy dashboard.main only.
+app.mount("/", neurotrace)

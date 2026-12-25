@@ -1,0 +1,198 @@
+{
+  "config": {
+    "seed": 42,
+    "folds": 5,
+    "trees": 80,
+    "bootstrap": 500,
+    "version": "1.0"
+  },
+  "sha256": "08c2ca5fd9a63237867259d8b3574cf89cba0cb0d8f019c036fb0c74bcd17554",
+  "target": "archive label",
+  "subjects": [
+    19,
+    5,
+    4
+  ],
+  "results": {
+    "Logistic": {
+      "accuracy": 0.4166666666666667,
+      "accuracy_ci": [
+        0.16666666666666666,
+        0.6666666666666666
+      ],
+      "precision": 0.4444444444444444,
+      "sensitivity": 0.6666666666666666,
+      "specificity": 0.16666666666666666,
+      "f1": 0.5333333333333333,
+      "roc_auc": 0.5694444444444444,
+      "average_precision": 0.6749703433484898,
+      "pr_auc": 0.6611128171768904,
+      "brier": 0.2534719371324705,
+      "matrix": [
+        [
+          2,
+          10
+        ],
+        [
+          4,
+          8
+        ]
+      ],
+      "confident_errors": 0,
+      "cv_auc": 0.5774636243386243,
+      "params": {
+        "logisticregression__C": 0.1
+      },
+      "batch_ms_per_row": 0.011766666678643864,
+      "artifact": "a723398285fe3e122af4e3bdb6889a4f05eac6c448f3b7e6247ddf53c7ea56ae"
+    },
+    "Forest": {
+      "accuracy": 0.5,
+      "accuracy_ci": [
+        0.0,
+        1.0
+      ],
+      "precision": 0.5,
+      "sensitivity": 1.0,
+      "specificity": 0.0,
+      "f1": 0.6666666666666666,
+      "roc_auc": 0.5729166666666666,
+      "average_precision": 0.5593208083339661,
+      "pr_auc": 0.5224661699168278,
+      "brier": 0.2578065162544001,
+      "matrix": [
+        [
+          0,
+          12
+        ],
+        [
+          0,
+          12
+        ]
+      ],
+      "confident_errors": 0,
+      "cv_auc": 0.630952380952381,
+      "params": {
+        "max_depth": null
+      },
+      "batch_ms_per_row": 0.08402916667667644,
+      "artifact": "a421ddc227510fd44e54262219336daeb9426a2f14ac663fdc41e71aba83bdf5"
+    },
+    "XGBoost": {
+      "accuracy": 0.5,
+      "accuracy_ci": [
+        0.0,
+        1.0
+      ],
+      "precision": 0.5,
+      "sensitivity": 1.0,
+      "specificity": 0.0,
+      "f1": 0.6666666666666666,
+      "roc_auc": 0.5069444444444444,
+      "average_precision": 0.5983835200746965,
+      "pr_auc": 0.5738721822721182,
+      "brier": 0.2572473917823888,
+      "matrix": [
+        [
+          0,
+          12
+        ],
+        [
+          0,
+          12
+        ]
+      ],
+      "confident_errors": 0,
+      "cv_auc": 0.5621693121693122,
+      "params": {
+        "max_depth": 2
+      },
+      "batch_ms_per_row": 0.033345833344355924,
+      "artifact": "438cfdd0bdeca5c666518cb3e5f2b98b8ac9c0f17a75db804b6a47189d979c10"
+    },
+    "resnet18": {
+      "accuracy": 0.5833333333333334,
+      "accuracy_ci": [
+        0.1864583333333334,
+        0.8333333333333334
+      ],
+      "precision": 0.625,
+      "sensitivity": 0.4166666666666667,
+      "specificity": 0.75,
+      "f1": 0.5,
+      "roc_auc": 0.6319444444444445,
+      "average_precision": 0.7275525199438243,
+      "pr_auc": 0.7168020536227058,
+      "brier": 0.2831836401164612,
+      "matrix": [
+        [
+          9,
+          3
+        ],
+        [
+          7,
+          5
+        ]
+      ],
+      "confident_errors": 3,
+      "artifact": "5922c98f8dd1ea484a82977573be9a6a725d562ec032e59241ea5768fe2fe3bd",
+      "epochs": 8
+    },
+    "mobilenet_v3_small": {
+      "accuracy": 0.5,
+      "accuracy_ci": [
+        0.0,
+        1.0
+      ],
+      "precision": 0.0,
+      "sensitivity": 0.0,
+      "specificity": 1.0,
+      "f1": 0.0,
+      "roc_auc": 0.4652777777777778,
+      "average_precision": 0.49191388956835186,
+      "pr_auc": 0.446508150114793,
+      "brier": 0.38941542845702376,
+      "matrix": [
+        [
+          12,
+          0
+        ],
+        [
+          12,
+          0
+        ]
+      ],
+      "confident_errors": 4,
+      "artifact": "a72d56d332062d5b99defe2761b2f9548fbc8a87ea4440f6d5d71964bd06ed93",
+      "epochs": 8
+    },
+    "efficientnet_b0": {
+      "accuracy": 0.625,
+      "accuracy_ci": [
+        0.4166666666666667,
+        0.8333333333333334
+      ],
+      "precision": 0.6666666666666666,
+      "sensitivity": 0.5,
+      "specificity": 0.75,
+      "f1": 0.5714285714285714,
+      "roc_auc": 0.7222222222222222,
+      "average_precision": 0.7226188435747258,
+      "pr_auc": 0.7060777457836281,
+      "brier": 0.21852233616404101,
+      "matrix": [
+        [
+          9,
+          3
+        ],
+        [
+          6,
+          6
+        ]
+      ],
+      "confident_errors": 0,
+      "artifact": "35662a3da159ed9e6a721bae78c32a2cd070afc251feec42f5602765f254cb24",
+      "epochs": 8
+    }
+  }
+}

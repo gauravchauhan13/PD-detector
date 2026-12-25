@@ -1,0 +1,263 @@
+{
+  "config": {
+    "seed": 42,
+    "folds": 5,
+    "trees": 80,
+    "bootstrap": 500,
+    "version": "1.0"
+  },
+  "sha256": "3701ba9b7a1a7c1d5b1f4011262cc3a715d7f0ef0e997db9f47ae0cde66098f3",
+  "target": "motor item > 0",
+  "subjects": [
+    71,
+    23,
+    24
+  ],
+  "results": {
+    "Rule": {
+      "mae": 1.875,
+      "mae_ci": [
+        1.5416666666666667,
+        2.1875
+      ],
+      "qwk": 0.05936599423631128,
+      "matrix": [
+        [
+          0,
+          0,
+          0,
+          10,
+          0
+        ],
+        [
+          0,
+          1,
+          1,
+          21,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          6,
+          3
+        ],
+        [
+          0,
+          0,
+          0,
+          3,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "Cumulative logit": {
+      "mae": 0.5208333333333334,
+      "mae_ci": [
+        0.3125,
+        0.75
+      ],
+      "qwk": 0.5862068965517242,
+      "matrix": [
+        [
+          7,
+          3,
+          0,
+          0
+        ],
+        [
+          2,
+          15,
+          5,
+          2
+        ],
+        [
+          0,
+          3,
+          3,
+          3
+        ],
+        [
+          0,
+          2,
+          1,
+          2
+        ]
+      ]
+    },
+    "Logistic": {
+      "accuracy": 0.875,
+      "accuracy_ci": [
+        0.7598958333333333,
+        0.9692708333333329
+      ],
+      "precision": 0.9,
+      "sensitivity": 0.9473684210526315,
+      "specificity": 0.6,
+      "f1": 0.9230769230769231,
+      "roc_auc": 0.8947368421052632,
+      "average_precision": 0.9657773564017158,
+      "pr_auc": 0.9651252328743019,
+      "brier": 0.10569342137155584,
+      "matrix": [
+        [
+          6,
+          4
+        ],
+        [
+          2,
+          36
+        ]
+      ],
+      "confident_errors": 0,
+      "cv_auc": 0.8730167209333876,
+      "params": {
+        "logisticregression__C": 1
+      },
+      "batch_ms_per_row": 0.021289583325293886,
+      "artifact": "62d3539c429af63c7291310edba6e8d1151b75bd708f993e710730be35b75494"
+    },
+    "Forest": {
+      "accuracy": 0.9166666666666666,
+      "accuracy_ci": [
+        0.8125,
+        1.0
+      ],
+      "precision": 0.925,
+      "sensitivity": 0.9736842105263158,
+      "specificity": 0.7,
+      "f1": 0.9487179487179487,
+      "roc_auc": 0.9039473684210527,
+      "average_precision": 0.9650001684537476,
+      "pr_auc": 0.9669000124884076,
+      "brier": 0.09670622038979983,
+      "matrix": [
+        [
+          7,
+          3
+        ],
+        [
+          1,
+          37
+        ]
+      ],
+      "confident_errors": 0,
+      "cv_auc": 0.907917853751187,
+      "params": {
+        "max_depth": 4
+      },
+      "batch_ms_per_row": 0.11948541668971302,
+      "artifact": "ef7c272df9d3f77e0840a6c478814eb68baf747fb735532f657e4cf43a25270b",
+      "importance": {
+        "ml_n_taps": 0.0,
+        "ml_duration": 0.09208087185398414,
+        "ml_rate": 0.13111287607056024,
+        "ml_iti_mean": 0.08185763517360568,
+        "ml_iti_min": 0.05029914840744993,
+        "ml_iti_max": 0.06676532617447406,
+        "ml_iti_cv": 0.025836489335282656,
+        "ml_amp_mean": 0.1025873439305023,
+        "ml_amp_max": 0.09498691029451717,
+        "ml_amp_min": 0.18156062698480194,
+        "ml_amp_cv": 0.06492130942911384,
+        "ml_decrement_pct": 0.024530853057639936,
+        "ml_amp_slope": 0.010745997560514715,
+        "ml_interruptions": 0.000834101075476463,
+        "ml_longest_pause": 0.06387827904784667,
+        "ml_arrests": 0.0,
+        "ml_onset_tap": 0.008002231604230197
+      }
+    },
+    "XGBoost": {
+      "accuracy": 0.875,
+      "accuracy_ci": [
+        0.7708333333333334,
+        0.9791666666666666
+      ],
+      "precision": 0.9,
+      "sensitivity": 0.9473684210526315,
+      "specificity": 0.6,
+      "f1": 0.9230769230769231,
+      "roc_auc": 0.9263157894736842,
+      "average_precision": 0.9807877012243449,
+      "pr_auc": 0.98052283793236,
+      "brier": 0.0985614944761226,
+      "matrix": [
+        [
+          6,
+          4
+        ],
+        [
+          2,
+          36
+        ]
+      ],
+      "confident_errors": 0,
+      "cv_auc": 0.9027548840048841,
+      "params": {
+        "max_depth": 2
+      },
+      "batch_ms_per_row": 0.03498124995833981,
+      "artifact": "4d99956561acc9c48df4933b7653e9de0ab53c11260dd749b76dfa1369376180",
+      "mean_abs_shap": {
+        "ml_n_taps": 0.0,
+        "ml_duration": 2.0819242000579834,
+        "ml_rate": 0.0,
+        "ml_iti_mean": 0.0,
+        "ml_iti_min": 0.1981450468301773,
+        "ml_iti_max": 0.6561392545700073,
+        "ml_iti_cv": 0.08032143861055374,
+        "ml_amp_mean": 0.44241175055503845,
+        "ml_amp_max": 0.9477106928825378,
+        "ml_amp_min": 0.4558039903640747,
+        "ml_amp_cv": 1.2147778272628784,
+        "ml_decrement_pct": 0.2506099045276642,
+        "ml_amp_slope": 0.1557088941335678,
+        "ml_interruptions": 0.0,
+        "ml_longest_pause": 0.0,
+        "ml_arrests": 0.0,
+        "ml_onset_tap": 0.0
+      }
+    },
+    "Timing only": {
+      "accuracy": 0.7916666666666666,
+      "accuracy_ci": [
+        0.625,
+        0.9375
+      ],
+      "precision": 0.7916666666666666,
+      "sensitivity": 1.0,
+      "specificity": 0.0,
+      "f1": 0.8837209302325582,
+      "roc_auc": 0.6921052631578948,
+      "average_precision": 0.9115548151850302,
+      "pr_auc": 0.9100896828473406,
+      "brier": 0.16076071972833247,
+      "matrix": [
+        [
+          0,
+          10
+        ],
+        [
+          0,
+          38
+        ]
+      ],
+      "confident_errors": 0,
+      "cv_auc": 0.7193079297245966,
+      "params": {
+        "logisticregression__C": 0.1
+      },
+      "batch_ms_per_row": 0.012075000010251339,
+      "artifact": "e73f577097ec44a7453e6388ebd6184a810fe9aa6b87a8d0e47c6b6a20e2258f"
+    }
+  }
+}
