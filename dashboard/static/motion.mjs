@@ -297,6 +297,33 @@ export function strokes(points, kind) {
     })),
   };
 }
+// Landing illustration only. Rotate fixed-length segments in the 440 × 400 canvas.
+export function previewFrames() {
+  return sample().map(({ t, hand }) => {
+    const open = (1 - Math.cos(3 * Math.PI * t)) / 2;
+    function joint(i, length, closed, extended) {
+      const angle = ((closed + (extended - closed) * open) * Math.PI) / 180;
+      const [x, y] = hand[i - 1];
+      hand[i] = [
+        x + (length * Math.sin(angle)) / 440,
+        y - (length * Math.cos(angle)) / 400,
+      ];
+    }
+    joint(2, 58, -31, -52);
+    joint(3, 51, -22, -38);
+    joint(4, 42, 10, -12);
+    joint(6, 60, -18, -7);
+    joint(7, 43, -76, -9);
+    joint(8, 32, -136, -12);
+    const distance = (a, b) =>
+      Math.hypot(
+        (hand[a][0] - hand[b][0]) * 440,
+        (hand[a][1] - hand[b][1]) * 400,
+      );
+    return { t, hand, d: distance(4, 8) / distance(0, 9) };
+  });
+}
+
 export function sample(rate = 2) {
   return Array.from({ length: 241 }, (_, i) => {
     const t = i / 30,

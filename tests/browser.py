@@ -44,6 +44,16 @@ with sync_playwright() as pw:
     return {synthetic:true, repeats:30,hand:bench(()=>taps(x)),drawing:bench(()=>strokes(d,"Spiral").metrics),heap_bytes:performance.memory?.usedJSHeapSize??null}
     }""")
     (out / "browser-cost.json").write_text(json.dumps(benchmark, indent=2))
+    assert page.locator(".scope button, .scope input").count() == 0
+    page.emulate_media(reduced_motion="reduce")
+    signal = page.locator("#signal")
+    still = signal.evaluate("c => c.toDataURL()")
+    page.wait_for_timeout(150)
+    assert signal.evaluate("c => c.toDataURL()") == still
+    page.emulate_media(reduced_motion="no-preference")
+    page.wait_for_function(
+        "s => document.querySelector('#signal').toDataURL() !== s", arg=still
+    )
     shot("landing")
     print(errors)
     page.get_by_text("Try Interactive Demo", exact=False).click()

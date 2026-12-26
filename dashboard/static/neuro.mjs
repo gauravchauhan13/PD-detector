@@ -1,5 +1,5 @@
 import { protocol, combined, imageHeader } from "./research.mjs";
-import { taps, sample, strokes, guide } from "./motion.mjs";
+import { taps, sample, previewFrames, strokes, guide } from "./motion.mjs";
 import { plot, skeleton, trace, pad, camera } from "./capture.mjs";
 import {
   historyPage,
@@ -57,7 +57,7 @@ function simulate() {
   examples.push(record("Spiral", drawing.metrics, drawing, true));
 }
 function play(seconds, render) {
-  let start = performance.now() - ($("readout") ? 3000 : 0),
+  let start = performance.now(),
     paused = false,
     last = -1;
   function tick(now) {
@@ -92,19 +92,54 @@ function play(seconds, render) {
 function home() {
   main.innerHTML = `<section class="hero"><div><div class="kicker">AI-Powered Motor Assessment & Research Platform</div><h1>Two tasks.<br><strong>One report.</strong></h1><p>Tap your fingers for eight seconds, then trace a drawing. Get a report on your movement for Parkinson’s research. This assessment cannot diagnose Parkinson’s disease.</p>
  <div class="row">${link("dashboard", real.length ? "Resume assessment →" : "Start assessment →", true)}${link("demo", "Try Interactive Demo")}</div><br><small>The demo works without a camera or account. <a href="#research">Read the study →</a></small></div>
- <div class="scope"><div class="row between"><b>● &nbsp; Synthetic signal</b><small>RIGHT HAND &nbsp; / &nbsp; 30 FPS</small></div>${hand}<div class="row between"><small>Thumb–index distance</small><b id="readout"></b></div>${graph}<div class="row between"><small>0 s</small><small>8 s</small></div><button id="pause">Pause</button><input id="scrub" type="range" hidden step=".01" aria-label="Signal time"></div></section>
+ <div class="scope"><div class="row between"><b>● &nbsp; Synthetic signal</b><small>RIGHT HAND &nbsp; / &nbsp; 30 FPS</small></div>${hand}<div class="row between"><small>Thumb–index distance</small><b id="readout"></b></div>${graph}<div class="row between"><small>0 s</small><small>8 s</small></div></div></section>
  `;
-  const data = sample();
-  play(8, (t) => {
-    const r = data[Math.floor(t * 30)];
-    skeleton($("hand"), r.hand);
-    plot($("signal"), data, t);
-    $("readout").textContent = r.d.toFixed(2) + " palms";
-  });
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    $("scrub").value = 6;
-    $("scrub").oninput();
+  const frames = previewFrames();
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const chart = $("signal"),
+    ctx = chart.getContext("2d");
+  const wave = document.createElement("canvas");
+  wave.width = chart.width;
+  wave.height = chart.height;
+  plot(wave, frames);
+  const peak = Math.max(...frames.map((r) => r.d));
+  function draw(i) {
+    const { hand, d, t } = frames[i];
+    skeleton($("hand"), hand);
+    $("readout").textContent = d.toFixed(2) + " palms";
+    const x = (t * chart.width) / 8;
+    const y = chart.height - 7 - (d * (chart.height - 14)) / peak;
+    ctx.clearRect(0, 0, chart.width, chart.height);
+    ctx.drawImage(wave, 0, 0);
+    ctx.fillStyle = "#0c233c99";
+    ctx.fillRect(x, 0, chart.width - x, chart.height);
+    ctx.fillStyle = "#ffa867";
+    ctx.fillRect(x - 1, 0, 2, chart.height);
+    ctx.beginPath();
+    ctx.arc(x, y, 6, 0, Math.PI * 2);
+    ctx.fill();
   }
+  function start() {
+    cancelAnimationFrame(raf);
+    if (motion.matches) return draw(110);
+    const origin = performance.now();
+    let last = -1;
+    function frame(now) {
+      const i =
+        Math.floor((Math.max(0, now - origin) * 30) / 1000) %
+        (frames.length - 1);
+      if (i !== last) draw(i);
+      last = i;
+      raf = requestAnimationFrame(frame);
+    }
+    frame(origin);
+  }
+  motion.addEventListener("change", start);
+  cleanup = () => {
+    cancelAnimationFrame(raf);
+    motion.removeEventListener("change", start);
+  };
+  start();
 }
 function current(list) {
   const hands = ["Left", "Right"]
