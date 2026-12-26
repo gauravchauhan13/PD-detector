@@ -1,0 +1,14 @@
+\begin{table}[!t]
+\caption{Held-out AUROC and 95\% intervals by endpoint}\label{tab:arms}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}\toprule
+Model & Reported status & Steady spiral\\\midrule
+Logistic & .590 [.509, .668] & .900 [.818, .964]\\
+Independent & .573 [.493, .649] & .906 [.793, .981]\\
+Shared & .611 [.533, .685] & .918 [.827, .982]\\
+Triplet & .609 [.529, .685] & .954 [.904, .989]\\
+Contrastive & .620 [.542, .693] & .904 [.800, .979]\\
+Prototype & .589 [.506, .668] & .904 [.788, .982]\\
+Input dropout & .629 [.551, .704] & .913 [.836, .971]\\
+\bottomrule\end{tabular*}
+\end{table}

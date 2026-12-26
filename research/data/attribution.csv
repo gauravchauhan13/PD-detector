@@ -1,0 +1,65 @@
+domain,arm,feature,absolute_shift,delta_brier
+tap,linear,mean.amplitude_median_denoised,0.01098622,0.00119821
+tap,linear,mean.amplitude_decrement_slope_denoised,0.00703328,0.00056576
+tap,linear,mean.amplitude_decrement_last_to_first_half_denoised,0.00560478,-0.00024411
+tap,linear,mean.speed_median_denoised,0.00284018,-0.00026289
+tap,linear,mean.frequency_median_denoised,0.00337951,-0.00047214
+tap,linear,mean.frequency_lr_slope_denoised,0.00127698,-0.00011985
+tap,linear,mean.period_stdev_denoised,0.00355155,0.00045499
+tap,linear,mean.periodEntropy_denoised,0.00700182,0.00004165
+tap,linear,mean.numInterruptions_denoised,0.00238310,-0.00038885
+tap,linear,mean.numFreeze_denoised,0.00873647,-0.00057178
+tap,linear,difference.amplitude_median_denoised,0.00430520,0.00033692
+tap,linear,difference.amplitude_decrement_slope_denoised,0.00265631,0.00000102
+tap,linear,difference.amplitude_decrement_last_to_first_half_denoised,0.00303642,-0.00064323
+tap,linear,difference.speed_median_denoised,0.00275877,-0.00028333
+tap,linear,difference.frequency_median_denoised,0.00817118,0.00040859
+tap,linear,difference.frequency_lr_slope_denoised,0.00618166,0.00015392
+tap,linear,difference.period_stdev_denoised,0.00478607,-0.00007611
+tap,linear,difference.periodEntropy_denoised,0.00951268,0.00146968
+tap,linear,difference.numInterruptions_denoised,0.00451021,0.00001338
+tap,linear,difference.numFreeze_denoised,0.00663512,-0.00033410
+tap,shared,mean.amplitude_median_denoised,0.01574362,0.00222747
+tap,shared,mean.amplitude_decrement_slope_denoised,0.01360959,0.00078930
+tap,shared,mean.amplitude_decrement_last_to_first_half_denoised,0.01363503,0.00035787
+tap,shared,mean.speed_median_denoised,0.00988151,-0.00020388
+tap,shared,mean.frequency_median_denoised,0.00537732,-0.00057321
+tap,shared,mean.frequency_lr_slope_denoised,0.00650748,0.00061023
+tap,shared,mean.period_stdev_denoised,0.00826246,0.00012239
+tap,shared,mean.periodEntropy_denoised,0.01282041,0.00066399
+tap,shared,mean.numInterruptions_denoised,0.00461529,0.00016211
+tap,shared,mean.numFreeze_denoised,0.01690129,0.00086910
+tap,shared,difference.amplitude_median_denoised,0.00883172,0.00113488
+tap,shared,difference.amplitude_decrement_slope_denoised,0.00619101,-0.00011456
+tap,shared,difference.amplitude_decrement_last_to_first_half_denoised,0.00776951,-0.00177365
+tap,shared,difference.speed_median_denoised,0.00635205,-0.00128124
+tap,shared,difference.frequency_median_denoised,0.01215753,0.00181494
+tap,shared,difference.frequency_lr_slope_denoised,0.00507760,0.00036281
+tap,shared,difference.period_stdev_denoised,0.01097139,0.00076901
+tap,shared,difference.periodEntropy_denoised,0.01379216,0.00277026
+tap,shared,difference.numInterruptions_denoised,0.01244890,0.00020944
+tap,shared,difference.numFreeze_denoised,0.01854762,0.00044500
+spiral,linear,log radial RSS,0.07753261,0.02154241
+spiral,linear,radial step SD,0.01850206,0.00558159
+spiral,linear,radial error p90,0.08324923,0.02698195
+spiral,linear,mean turn,0.03363797,-0.00827777
+spiral,linear,turn p95,0.00569833,-0.00421936
+spiral,linear,reverse angle fraction,0.03532623,0.01216698
+spiral,linear,normalized length,0.00053037,0.00004416
+spiral,linear,third difference,0.04483384,-0.00245552
+spiral,shared,log radial RSS,0.13095774,0.05053410
+spiral,shared,radial step SD,0.06578164,0.01160046
+spiral,shared,radial error p90,0.12690164,0.04568766
+spiral,shared,mean turn,0.00844425,0.00155880
+spiral,shared,turn p95,0.02478291,-0.01484087
+spiral,shared,reverse angle fraction,0.11373871,0.03597951
+spiral,shared,normalized length,0.02148460,0.00606875
+spiral,shared,third difference,0.04003755,-0.00827978
+spiral,temporal,window 1,0.00107025,0.00006236
+spiral,temporal,window 2,0.00438310,-0.00001867
+spiral,temporal,window 3,0.00639055,0.00071848
+spiral,temporal,window 4,0.01178777,-0.00322082
+spiral,temporal,window 5,0.01704054,-0.00063881
+spiral,temporal,window 6,0.00989159,0.00120100
+spiral,temporal,window 7,0.01826462,0.00690218
+spiral,temporal,window 8,0.01885136,0.00815553

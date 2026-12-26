@@ -1,0 +1,64 @@
+\section{Experimental Design}
+\subsection{Partitioning and estimation}
+The base experiment used five shuffled outer folds, stratified by reported status for tapping and by class and directory for spirals. Three inner folds supplied calibration logits. All views of a retained group stayed together. Training means and standard deviations determined standardization, followed by clipping to $[-5,5]$. In two-guide arms the total training weight per file was one, divided equally between its available views. These arms evaluate new files under a seen protocol. Only steady-trained models test a previously unseen guide.
+
+We used seed 7319, full-batch AdamW for 45 updates, learning rate 0.012 and weight decay 0.03. Logistic models used inverse regularization strength 0.2 and calibration used 1. The base study retained 13 configurations and the follow-up added seven per task. The resulting 135 outer checkpoints include repeated folds of each configuration. Each checkpoint stores a fitted fold of a configuration.
+
+We report AUROC for pooled held-out scores, average precision (AP), Brier score and balanced accuracy (BA), the mean of sensitivity and specificity at 0.50. Paired differences use the same test groups. We drew 2,000 stratified bootstrap resamples of fixed predictions for percentile intervals, resampling matched pairs together in the demographic analysis. Intervals exclude variation from refitting and model selection. All comparisons are exploratory. The follow-up protocol was recorded before new fits on previously examined cohorts.
+
+\subsection{Controls for auxiliary information}
+For each target we retained its input, labels, fold membership and initialization schedule. We permuted the other task's training labels independently within each outer training set, repeating the five-fold experiment 39 times. The statistic is the mean of five raw within-fold AUROCs, avoiding between-fold calibration effects. This differs from pooled AUROC. We count ties explicitly. These controls concern the shared network only. They do not test every auxiliary objective.
+
+\subsection{Acquisition and demographic contrasts}
+A prior acquisition study trained 100-tree forests on 18 input and cohort combinations over five repeats of five folds. We retain those results separately. Acquisition proxies include sample count, duration, sampling rate and maximum span. A second endpoint asks whether these inputs distinguish collection directories among PD files alone.
+
+For tapping we matched reported cases to negative respondents after prediction, requiring equal recorded gender and at most three years' age separation. A minimum-cost assignment maximized eligible matches without reuse and minimized total age distance. Matching changes the population and is descriptive. For drawing the follow-up specified a gain criterion of a positive lower interval bound for blinking BA versus geometry and at most 0.03 loss of steady BA.
+
+\section{Results}
+\input{tables/arms}
+\subsection{Sharing and the auxiliary-label control}
+Table~\ref{tab:arms} separates the two prediction targets. Relative to independent networks, sharing changed pooled tapping AUROC by $+0.038$ (95\% interval $[-0.002,0.080]$) and spiral AUROC by $+0.012$ $[0.000,0.040]$. Across five initialization settings the difference favored sharing five times for tapping and three for spiral. The triplet model reached 0.954 on steady spirals, with a difference of $+0.049$ $[-0.009,0.146]$ versus independent learning.
+
+\widefig{shuffle}{Target performance under shuffled auxiliary supervision. Each bar counts five-fold runs. Dashed lines mark the observed statistic. Thirty-five spiral shuffles tied the observation and four exceeded it.}{shuffle}
+The auxiliary-label test changes the interpretation. The observed mean raw fold AUROC was 0.625 for tapping and 0.939 for spirals. The corresponding shuffle medians were 0.626 and 0.939 (Fig.~\ref{fig:shuffle}). Twenty tapping shuffles exceeded the observed value. Every spiral shuffle equaled or exceeded it. In particular, a small positive shared-versus-independent difference does not identify information carried by the auxiliary labels.
+
+\input{tables/tap}
+\subsection{Do motor features add to demographics?}
+The best motor-only tapping point estimate was 0.629 with input dropout. At 0.50 this model called every group positive. Demographic discrimination was stronger (Table~\ref{tab:tap}). Adding expanded motor summaries reduced AUROC from 0.756 to 0.720 and worsened Brier score from 0.171 to 0.188. Nine classifications became correct and ten became incorrect. The paired interval for the AUROC difference includes zero. Relative to dropout, the rating projection changed AUROC by $-0.052$ $[-0.126,0.023]$. Residualized features yielded 0.525.
+
+Matching retained 57 pairs. Demographic AUROC fell to 0.508, as expected after restricting variation in the matching variables. Dropout achieved 0.567 $[0.460,0.670]$ and the combined model achieved 0.491. Adding motor summaries changed AUROC by $-0.017$ $[-0.092,0.060]$. The direction of the combined-minus-demographics point estimate also remained negative in each recorded gender stratum.
+
+\input{tables/guide}
+\subsection{Pressure, protocol and acquisition}
+Pressure peak rate alone achieved 0.954 steady AUROC. Adding pressure to geometry and timing raised AUROC by 0.081 $[0.010,0.163]$ to 0.980. The distinct source comparator reached 0.987. Under the separate repeated-forest design, directory alone yielded mean fold AUROC 0.800 for class. Acquisition proxies achieved 0.989 for directory among PD files. Among those same PD files, normalized arc-length radial residual alone yielded 0.559 for directory. For the class endpoint on all 75 files, it retained 0.882 versus 0.919 for timestamp-based residuals. Feature sets differ, so the directory contrast cannot isolate a causal effect of normalization.
+
+Table~\ref{tab:guide} shows why the guide test matters. On the same 68 files, triplet BA changed by $-0.214$ $[-0.338,-0.091]$. The shared geometry model had the highest weaker-guide BA among coordinate-only candidates with matched estimates. This descriptive choice used the guide results and requires independent confirmation. Its AUROC rose from 0.913 to 0.964. Nevertheless, BA changed by $-0.129$ $[-0.253,-0.010]$. Sensitivity rose from 49/53 to 53/53 while specificity fell from 10/15 to 5/15. The two-guide turning model lost 0.143 blinking BA relative to geometry (interval $[-0.257,-0.033]$) and lost 0.281 steady BA. It failed both prespecified conditions.
+
+\section{Discussion}
+\subsection{What an auxiliary label contributes}
+Tying the second hidden layer across independent samples changes the optimization problem even when the second task is uninformative. The shuffled comparison preserves architecture and the presence of auxiliary gradients. Its results weaken the interpretation that the observed gain requires meaningful auxiliary status labels. The control preserves the auxiliary inputs. It neither replaces them with random features nor matches the magnitude of regularization. The results leave input structure, optimization and sampling variation unresolved. The many spiral ties reflect the limited resolution of within-fold rankings with few controls. The result concerns the plain shared network. It cannot establish the mechanism of the triplet result.
+
+\subsection{Population structure and measurement}
+The age gap exceeds twelve years. By contrast, demographics alone achieved an AUROC of 0.527 in a smartphone cohort \cite{lee}. Such variation makes a cohort-specific baseline essential. Label provenance can vary even inside one platform. Among 670 positive participants in a larger remote study, 380 had clinically confirmed diagnoses and 290 reported their status themselves \cite{park}. Combining those groups without retaining the reference source would obscure the clinical question. Medication, instructions and disease duration could alter the same features. The present data cannot estimate their separate contributions. Failure to improve reported-status prediction therefore says little about sensitivity to motor change within one patient.
+
+In drawing, a high AUROC and a poor decision rule can coexist. At a fixed threshold a change in the score distribution can move many controls across the boundary while preserving their ordering relative to cases. For the shared model, blinking Brier score rose from 0.095 to 0.113. The five-bin calibration error rose from 0.066 to 0.118. Recalibrating on the blinking test labels would hide this failure. A future evaluation should reserve a separate calibration cohort, lock the threshold and measure specificity prospectively. Pressure also warrants a dedicated device crossover. A peak count combines motor behavior with sensor response and sampling. Its incremental value on a tablet cannot be assumed for a browser without that sensor.
+
+\section{Explainability and Reliability}
+Replacing one feature by its training mean changed shared-model scores most for the bilateral freeze-count gap in tapping (mean absolute change 0.019) and log radial residual in drawing (0.131). Correlated predictors can redistribute sensitivity. These perturbations describe a fitted model. They cannot establish a physiological effect.
+
+The browser requires at least 85\% hand visibility and rejects gaps beyond 250 ms. Guided drawings require at least 65\% coverage. Across 540 synthetic checks, all 30 hand traces sampled at 12 frames/s failed measurement. All 30 half-path examples for each drawing task also failed. Yet all 30 sparse spirals passed measurement with a low event-rate flag. A measurable path can still be outside the training protocol. Retaining only the most confident half of blinking scores left one control among 34 files, and that control was misclassified. We therefore preserve measurement-only output and withhold disease scores, including when a modality is missing.
+
+\section{Limitations and Future Work}
+The available group keys may merge or split people. Random folds do not test an unseen acquisition site. The tapping endpoint is self-report, the drawing cohort has only 15 controls, and the added tablet batch contains no controls. Reuse of cohorts for follow-up comparisons makes optimistic selection possible. The negative controls are finite and post hoc. Neither external calibration nor clinical benefit was assessed.
+
+A decisive next study would recruit cases and controls across devices with a common, independently established diagnosis. It would record treatment timing, hand dominance and repeated camera and drawing trials at the same visit. Subject and site separation should precede any tuning. A paired analysis could then compare fixed unimodal models with calibrated late fusion, reporting sensitivity, specificity and coverage under task failure. No such patient-level estimate is available here.
+
+\section{Conclusion}
+The shared model showed small pooled ranking gains over independent networks. Shuffling the other study's labels often preserved its mean within-fold AUROC. Expanded tapping measurements did not establish incremental value beyond demographics. The spiral guide comparison exposed a loss of specificity despite improved ranking. These findings motivate preserving separate endpoints and testing acquisition conditions before interpreting shared representations as disease evidence.
+
+\section*{Data and Code Availability}
+ROC-HCI provides the source feature tables\footnote{\url{https://github.com/ROC-HCI/finger-tapping-severity}} under a repository MIT license. UCI distributes the tablet dataset under CC BY 4.0 \cite{uci}. The application repository\footnote{\url{https://github.com/gauravchauhan13/PD-detector}} is distinct from the local research extension. Aggregate plotting inputs and build scripts accompany this draft. Fold weights and individual outputs remain private.
+
+\section*{Ethics and Privacy}
+This secondary analysis used existing records without new recruitment. No new ethics approval or permission to redistribute participant records is asserted. The paper reports aggregate results. Future linkage requires appropriate consent, institutional review and data-use agreements.
+

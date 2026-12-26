@@ -1,0 +1,16 @@
+\begin{table}[!t]
+\caption{Reported-status controls and extensions (230 groups)}\label{tab:tap}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}\toprule
+Input or method & AUROC [95\% CI] & BA & Spec. & Brier\\\midrule
+Age & .708 [.633, .779] & .633 & .311 & .182\\
+Gender & .617 [.540, .695] & .500 & .000 & .206\\
+Covariates & .756 [.681, .822] & .647 & .365 & .171\\
+Input dropout & .629 [.551, .704] & .500 & .000 & .212\\
+Expanded & .567 [.483, .645] & .494 & .000 & .218\\
+Combined & .720 [.647, .793] & .626 & .297 & .188\\
+Weighted & .500 [.420, .577] & .497 & .000 & .221\\
+Boosting & .483 [.412, .560] & .500 & .000 & .218\\
+Rating projection & .576 [.499, .654] & .494 & .000 & .217\\
+\bottomrule\end{tabular*}
+\end{table}

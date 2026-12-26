@@ -3,13 +3,19 @@
 
 Measure finger opening rhythm, replay hand landmarks and inspect drawing trajectories in a browser. Compare sessions against a personal baseline and explore the evidence behind offline motor models.
 
+**[Open NeuroTrace](https://neurotrace-jet.vercel.app/) · [Read the paper](research/NeuroTrace-IEEE-Paper.pdf) · [Project overview](https://gaurav-portfolio-vert-eight.vercel.app/work/motor)**
+
+Gaurav Chauhan, UPES · IEEE-format research draft for review. Across 27 configurations, shuffled auxiliary labels matched or exceeded the shared model in 20 of 39 tapping runs and 39 of 39 spiral runs. Disease-specific transfer remains unproven. The browser reports measurements only.
+
+[One-page summary](research/NeuroTrace-Research-Summary.pdf) · [Supplement](research/NeuroTrace-Supplementary.pdf) · [Novelty audit](research/PRIOR_ART_AND_NOVELTY.md) · [Source and aggregate results](research/README.md)
+
 **Release review** — Use the standalone source snapshot for technical evaluation. Its explicit file list is in `deployment/public-files.txt`. Run `python deployment/research_release.py` to rebuild the snapshot. The web archive is generated separately with `python deployment/archive.py scratch/candidate-<id>/app` after staging. Neither archive includes trained checkpoints or participant records. Physical input validation is pending. The web lock has an open Pillow advisory ([GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)). The vector report path does not evaluate ImageMath expressions. Recheck before deployment.
 
 **Previous hardened candidate** · [Final report](reports/FINAL_RELEASE.md) · [Acquisition controls](reports/CONFOUNDING.md) · [Physical checklist](reports/HARDWARE.md) · [Rights and attribution](NOTICE.md)
 
 **Earlier candidate** · [Flagship release and verification](reports/FLAGSHIP.md) · [Scientific audit](reports/SCIENTIFIC_VERIFICATION.md) · [Research workbench](workbench/README.md)
 
-The candidate adds quality checks, device-aware comparisons, optional history expiry, a research JSON export and a verified offline registry. Production remains on the previous build. To test the packaged app locally, install the development dependencies and Chromium, then run `python deployment/smoke.py`.
+The candidate adds quality checks, device-aware comparisons, optional history expiry, a research JSON export and a verified offline registry. To test the packaged app locally, install the development dependencies and Chromium, then run `python deployment/smoke.py`.
 
 [Phase 0 research report](reports/TECHNICAL_REPORT.md) · [Measured results](reports/TABLES.md) · [Reproduce the experiments](reports/REPRODUCE.md)
 

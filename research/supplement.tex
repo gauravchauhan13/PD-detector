@@ -1,0 +1,126 @@
+\documentclass[conference,onecolumn]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx,amsmath,amssymb,graphicx,booktabs,url}
+\newcommand{\pic}[3][1]{\begin{center}\includegraphics[width=#1\linewidth]{figures/#2.pdf}\par\smallskip\footnotesize\textbf{#3}\end{center}}
+\renewcommand{\thetable}{S\Roman{table}}
+\makeatletter
+\newenvironment{fixedtable}{\par\medskip\begingroup\def\@captype{table}\centering}{\par\endgroup\medskip}
+\makeatother
+\begin{document}
+\title{NeuroTrace Supplementary Evidence}
+\author{\IEEEauthorblockN{Gaurav Chauhan, UPES, Dehradun, India}}
+\maketitle
+\section{Evidence boundaries and study design}
+The source cohorts and estimands are distinct. Arrows below describe the computations for each group. A held-out example passes through the fitted model without contributing a loss. The training criterion compares labels only within its own cohort.
+\pic[.88]{learning}{S1. Task-specific predictions with optional parameter sharing.}
+\pic[.90]{design}{S2. Grouped outer tests and auxiliary-label controls.}
+\begin{table}[!ht]\centering\caption{Study populations and inference units}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllll@{}}\toprule
+Source & Unit & Eligible & Positive / negative & Interpretation\\\midrule
+ROC-HCI & Parsed group & 230 of 241 & 156 / 74 & Reported status\\
+ParkinsonHW & Steady file & 75 of 77 & 60 / 15 & Dataset class\\
+ParkinsonHW & Both guides & 68 of 77 & 53 / 15 & Within-file change\\
+ROC-HCI & Age and gender match & 57 pairs & 57 / 57 & Descriptive subset\\\bottomrule
+\end{tabular*}\end{table}
+\begin{table}[!ht]\centering\caption{Related designs and what they permit. References follow the main paper by author and year.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}\toprule
+Study & Information available & Relevant boundary\\\midrule
+Islam et al., 2023 & Remote hand features and ratings & Sign severity versus reported diagnosis\\
+Singh and Tripathi, 2025 & Multimodal hand-drawing study & Linkage unknown from citation record\\
+Chaudhuri et al., 2024 & Class-conditioned crossing & Assumes comparable supervision\\
+Lee et al., 2026 & Within-person touch and drawing & Tap mechanics differ\\
+NeuroTrace & Independent motor cohorts & Test auxiliary labels without joining people\\\bottomrule
+\end{tabular*}\end{table}
+\clearpage
+\section{Measurement and model specifications}
+\pic[.91]{tapping}{S3. Three-point median smoothing and cycle detection are specific to the browser.}
+\pic[.91]{drawing}{S4. Trajectory data drive the classifier. Raster controls separately test line width and resolution.}
+\begin{table}[!ht]\centering\caption{Configuration inventory. Each row groups related configurations, with five outer checkpoints per configuration.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrl@{}}\toprule
+Stage & Scope & Count & Configuration labels\\\midrule
+NT-01 & Linear & 5 & Logistic, covariates, source, means, shape + time\\
+NT-01 & Neural & 7 & Independent, shared, triplet, contrastive, prototype, adjusted, dropout\\
+NT-01 & Spiral & 1 & Temporal CNN\\
+NT-02 & Tapping & 7 & Age, gender, expanded, combined, weighted, boosting, rating projection\\
+NT-02 & Spiral & 7 & Pressure, timing, all three, turns, turns + time, two-guide turns or shape\\\bottomrule
+\end{tabular*}\end{table}
+\noindent\textbf{Base models.} The means and timing variants change one source each. Unchanged logistic counterparts are omitted from score tables. Tapping source uses wrist variables. Spiral source uses a fourth-degree smoothing spline (smoothing parameter 1,000), 1,000 uniform time samples and log radial residual plus pressure peak rate. The covariate for spiral is collection directory. Adjusted training residualizes tapping only. The temporal model interpolates 128 first-point-centered coordinates per axis divided by longest span. Two length-five convolutions with eight channels each, padding two and ReLU activations precede adaptive average pooling to four positions and a 32-to-one readout. It uses the same optimizer schedule as the base networks.
+
+\textbf{Tapping additions.} Hand dispersion is standard deviation divided by the larger of absolute median and $10^{-6}$ for amplitude, speed and period. Add acceleration interquartile range, aperiodicity and longest freeze. Average the two hands and take absolute differences. Age cut points 45, 55, 65 and 75 define training strata with recorded gender. Within each stratum of size $n$, weight each sample by $(1+n_{\mathrm{opposite}})/(2+n)$, scaled to unit mean. Boosting used 60 depth-two trees, minimum leaf size 10 and learning rate 0.04. The rating projection uses three logistic logits for worst hand rating at least 1, 2 and 3. Fit the status head on those in-training projections. This stacking choice may overfit within training.
+
+\textbf{Drawing additions.} For steps 4, 16 and 48 along the resampled path, summarize the median and 90th percentile absolute angle between consecutive chords, mean absolute first difference of signed angles and chord-length coefficient of variation. Two-guide fits use one half per view when both are present. Timing and pressure never enter these coordinate-only variants. Follow-up logistic models use $C=0.2$ and a maximum of 1,000 iterations. Weighted fits use weighted training means and scales.
+\clearpage
+\section{Per-endpoint performance}
+\input{tables/fulltap}
+\input{tables/fullsteady}
+Here and below, AP is average precision, BA is balanced accuracy and ECE is the weighted absolute calibration gap across five equal-width probability bins. TN, FP, FN and TP give the confusion matrix at 0.50. Predictions were pooled over disjoint outer groups. A model predicting every case positive can have a large F1 score in this sample. Class counts should accompany any thresholded summary.
+
+The wrist comparator and the spiral source comparator have different inputs. Covariates also differ. The AUROC columns therefore support comparisons within an endpoint, without interpreting any cross-table difference as multimodal gain. The source and full three-group pressure models use different spatial features.
+\clearpage
+\section{Calibration, ranking and guide change}
+\input{tables/fullblink}
+\pic[.91]{curves}{S5. Held-out ROC, precision--recall and calibration plots. Calibration bins with fewer than five groups are omitted.}
+The two rows use all 230 tapping groups and 75 steady spiral files. The upper combined arm adds expanded motor inputs to age and recorded gender. The lower three-group model combines shape, timing and pressure. For the calibration plots, markers locate mean predicted score and observed fraction within occupied bins of width 0.2. Lines join displayed bins for readability. The high prevalence of the positive class raises the precision baseline. The PR trace is descriptive. AP in the tables uses recall-weighted precision.
+
+The blinking table includes only arms with retained or recovered predictions in the follow-up. Several rows show high sensitivity alongside very low specificity. One additional correctly rejected control changes balanced accuracy by $1/30$ when sensitivity is fixed. This is a material change on the scale of the observed guide contrasts.
+\clearpage
+\section{Mechanism checks and measurement reliability}
+\pic{ranking}{S6. Pooled AUROC with 95\% percentile intervals for the two tasks.}
+\pic{guide}{S7. Guide change at fixed threshold and separate acquisition controls.}
+\pic{reliability}{S8. Mean absolute score shifts from feature replacement and synthetic measurement counts. Dashes indicate untested combinations.}
+For S7, two-guide training includes both conditions only for training groups. The acquisition controls are from a different repeated forest experiment. In S8 the hand fixture represents the left hand. The interrupted-drawing tests also retained 30 of 30 spirals and 30 of 30 waves, each with an interruption flag. The motion-artifact hand condition retained all 30 fixtures. These counts assess software behavior, without estimating clinical sensitivity.
+
+\clearpage
+\section{Statistical contrasts and acquisition controls}
+\begin{minipage}[t]{.48\linewidth}
+\input{tables/sub}
+\input{tables/neg}
+\input{tables/stress}
+\end{minipage}\hfill
+\begin{minipage}[t]{.48\linewidth}
+\input{tables/conf}
+\end{minipage}
+
+\medskip
+The matched analysis resamples 57 matched pairs with replacement. Other paired bootstrap comparisons resample case and control groups separately and apply the same indices to each arm. Each comparison uses 2,000 draws. The 95\% limits are the 2.5th and 97.5th percentiles of the difference. We did not adjust for selection or multiplicity.
+
+The auxiliary-label control uses split seed 7319, outer index $f=0,\ldots,4$ and inner index $k=0,1,2$. Inner partitions use $7319+11+f$. Model seeds use $7319+10f+k$, replacing $k$ by 3 for the final fit. A separate sensitivity analysis adds $100r$ for initialization index $r$. Shuffle $b=1,\ldots,39$ uses $88000+10000j+10b+f$ where $j=0$ for tapping and 1 for drawing. Count equality in the upper tail. No permutation significance threshold was used.
+
+In the forest controls, All uses 75 files and First uses 39. Batch predicts collection directory within the 60 PD files. Minima and maxima are across five dependent repeat means. The ink controls rasterize at 224 pixels with widths two or four before pooling to 32 pixels. The low-resolution version renders directly at 32 pixels with width one. The blank control removes ink. Geometry transformations respectively add a constant offset, rotate by 0.63 radians, reverse order, scale by 0.42, retain alternate points with endpoints or remove the final tenth. The blinking comparison uses actual matched recordings.
+
+\pic[.91]{future}{S9. Hypothetical paired study. No paired data, learned gate or joint prediction was used.}
+\clearpage
+\section{Access, reproducibility and verification}
+\begin{table}[!ht]\centering\caption{Compatibility audit. Counts use different source units. Access details and official links accompany the source.}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}\toprule
+Candidate & Relevant units & Constraint\\\midrule
+HUBU-FIS-FT & 234 clips & No confirmed per-person diagnosis key\\
+PD4T & 30 PD participants & Signed access process, no documented controls\\
+Personalized Parkinson Project & 446 analyzed participants & Request required, severity and medication contrasts\\
+TULIP v1 & 15 participants & Institutional review requirements, confirm control criteria\\
+PARK & 1,865 across eight studies & Verify label source and overlap for each record\\
+Early bradykinesia study & 51 PD and 43 controls & Request linked clinical metadata\\
+Video quality study & 176 PD and 51 controls in clinic & Derived features by request\\
+Seoul smartphone study & 368 development, 296 subsequent & Touchscreen tapping\\\bottomrule
+\end{tabular*}\end{table}
+\noindent\textbf{Access rule.} A study must supply a task-appropriate reference, stable pseudonymous subject identifiers, permission for the proposed use and enough protocol detail to interpret its measurements. A paired analysis additionally requires linked visits and compatible endpoints. Consent for individual recordings does not automatically establish authorization for linkage. The evidence matrix in the source package supplies the access routes. No clinical cohort was imported during manuscript preparation.
+
+\textbf{Aggregate build.} The source archive includes the tabular inputs, threshold-free curve coordinates, diagrams, bibliography and generation scripts. From the source root, execute the figure and table scripts and compile each document with IEEEtran and BibTeX as documented in the build instructions. Curves were derived from held-out scores before packaging. No weights or per-person prediction files are needed for this build.
+
+\textbf{Controlled reproduction.} The full pipeline additionally needs authorized source archives, the original study implementation and the corresponding environment. In the research tree, the base registry and sequence registry are under \emph{results/}. The follow-up registry is under \emph{increment/results/}. Check source and split hashes before replay. The optional export script verifies private score digests and checks six ROC and average precision results before writing aggregate curves. Access to the manuscript alone cannot reproduce the training runs.
+
+\begin{table}[!ht]\centering\caption{Verification evidence retained across stages}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}\toprule
+Check & Scope & Interpretation\\\midrule
+Baseline & 14 offline model records & Separate from research configurations\\
+Base study & 13 configurations, 65 checkpoints & Two sources, plus a drawing-only CNN\\
+Follow-up & 14 configurations, 70 checkpoints & Seven per source\\
+Acquisition & 18 combinations, 25 fits each & Five repeats of five folds\\
+Controls & 78 permutations & Two sets of 39 five-fold runs\\
+Quality & 540 synthetic trials & 18 conditions with 30 trials each\\
+Regression & 73 application and 15 research tests & Historical passing logs\\
+Browser & Five suites plus measurement bridge & Historical passing logs\\\bottomrule
+\end{tabular*}\end{table}
+\textbf{Interpretation.} Software checks verify behavior under the tested conditions. They cannot settle identity reconciliation, medication confounding or transport to other clinical sites. The manuscript uses the fixed research versions and does not assert independent replication.
+
+\end{document}

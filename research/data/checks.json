@@ -1,0 +1,13 @@
+{
+  "acquisition.csv": "b9894c2ad2292417953023cddb2dc8e58c402b00e1d6736e4f98b15d2649c52a",
+  "attribution.csv": "1f222bb69ea27a639de620f09ccb6598199987084aba02520a33ac6888bf14b9",
+  "auxiliary.csv": "c1af2aa4d7221625dd1232dcbbd9907f15bfa8c1fb825b6309fc645a95cae9cf",
+  "contrasts.csv": "dca37443bb64318aab3f93354fc7377d3d2b88ff97e84021097a7dddc4ef076c",
+  "curves.csv": "aac50547e405d1b1b5b6d7ed74e8177afbae48087c782171f124fbd30d12c51d",
+  "metrics.csv": "80e5227a5b09d08f6dc69681f7e4e3e2fb595ff8ada11694a17826b474301d5e",
+  "new_delta.csv": "77d9a72574de0f5aa55defd373e8cdfdb97e5c1c9a2b283bcc502ae9a747780c",
+  "new_metrics.csv": "dd7f3e0d667c011e73e6254886355b0b20b77ae46247db7e5449ab0fae7575dc",
+  "new_stress.csv": "836d73abdb1e99d751e54d83b4bef70d9d74152ce236edd11f409e584d66eaf6",
+  "quality.csv": "ad6cfbfc9ae12da6e1eca0c3988758610375ae3051acbfbebd5b7f25e7b189b1",
+  "seeds.csv": "9e0dd495ffe3fe4760537bfabffc142d4ffc73735036a5917bc6594f00899fa5"
+}

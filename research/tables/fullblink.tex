@@ -1,0 +1,18 @@
+\begin{fixedtable}
+\caption{Blinking tablet class, 68 held-out groups}\label{tab:fullblink}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrrrrrr@{}}\toprule
+Model & AUROC & AP & BA & Sens. & Spec. & F1 & Brier & ECE & TN & FP & FN & TP\\\midrule
+Pressure & .899 & .963 & .848 & .962 & .733 & .944 & .082 & .080 & 11 & 4 & 2 & 51\\
+Timing & .917 & .979 & .548 & .962 & .133 & .872 & .122 & .083 & 2 & 13 & 2 & 51\\
+Shape + time + pressure & .985 & .996 & .900 & 1.000 & .800 & .972 & .050 & .066 & 12 & 3 & 0 & 53\\
+Turns & .771 & .934 & .472 & .943 & .000 & .847 & .166 & .068 & 0 & 15 & 3 & 50\\
+Turns + time & .893 & .970 & .691 & .981 & .400 & .912 & .118 & .073 & 6 & 9 & 1 & 52\\
+Two-guide turns & .791 & .938 & .481 & .962 & .000 & .857 & .158 & .106 & 0 & 15 & 2 & 51\\
+Two-guide shape & .953 & .988 & .591 & .981 & .200 & .889 & .103 & .095 & 3 & 12 & 1 & 52\\
+Logistic & .948 & .987 & .624 & .981 & .267 & .897 & .112 & .109 & 4 & 11 & 1 & 52\\
+Triplet & .990 & .997 & .600 & 1.000 & .200 & .898 & .126 & .142 & 3 & 12 & 0 & 53\\
+Shared & .964 & .988 & .667 & 1.000 & .333 & .914 & .113 & .118 & 5 & 10 & 0 & 53\\
+Shape + time & .986 & .996 & .633 & 1.000 & .267 & .906 & .092 & .110 & 4 & 11 & 0 & 53\\
+\bottomrule\end{tabular*}
+\end{fixedtable}

@@ -1,0 +1,102 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx,amsmath,amssymb,graphicx,booktabs,cite,url}
+\newcommand{\widefig}[3]{\begin{figure*}[!t]\centering\includegraphics[width=\linewidth]{figures/#1.pdf}\caption{#2}\label{fig:#3}\end{figure*}}
+\newcommand{\ci}[2]{[#1,\,#2]}
+\begin{document}
+\title{NeuroTrace: Testing Unpaired Learning and Acquisition Confounding in Parkinson's Motor Assessment}
+\author{\IEEEauthorblockN{Gaurav Chauhan}
+\IEEEauthorblockA{Computer Science and Engineering, UPES, Dehradun, India\\gauravchauhan2318@gmail.com}}
+\maketitle
+\begin{abstract}
+When camera tapping and spiral drawing are available in different cohorts, can a shared representation exploit disease information from the other task? We tested this interpretation by holding each target fixed while shuffling the other cohort's training labels. We evaluated reported Parkinson's status in 230 bilateral tapping groups and tablet class in 75 spiral file groups using grouped cross-validation. Sharing increased pooled area under the receiver operating characteristic curve (AUROC) by 0.038 for tapping and 0.012 for drawing relative to independent networks. Shuffled auxiliary labels matched or exceeded the observed mean fold AUROC in 20 of 39 tapping runs and all 39 drawing runs. Age and recorded gender achieved 0.756 AUROC for reported status. Adding expanded motor features changed AUROC by $-0.036$ (paired 95\% interval $[-0.079,0.008]$). Among 68 matched spiral files, shared-model balanced accuracy fell from 0.796 to 0.667 when the guide blinked, despite higher AUROC. The results challenge a disease-specific explanation for shared-model gains and illustrate how operating-point failure can escape a ranking analysis. Neither endpoint validates a joint clinical prediction.
+\end{abstract}
+\begin{IEEEkeywords}
+Parkinson's disease, finger tapping, spiral drawing, unpaired learning, confounding, negative controls
+\end{IEEEkeywords}
+
+\section{Introduction}
+Opening speed during thumb--index tapping can change with medication \cite{med}. A pressure-sensitive tablet can record fluctuations that a conventional mouse cannot capture \cite{chandra}. Both observations matter when interpreting a model trained to recognize Parkinson's disease (PD). A score may respond to treatment or recording conditions even when the diagnostic label is unchanged.
+
+When one cohort supplies tapping and another supplies drawing, a joint model cannot establish agreement within a person. The labels also differ. One study records self-report and the other supplies a tablet dataset class. Treating all positive examples as interchangeable would impose an assumption that the data cannot test.
+
+Our contribution is an empirical audit of three interpretations. Would the shared model perform as well if the other cohort's training labels were shuffled? Do tapping features add information beyond demographics? Does a fixed spiral model retain specificity when the guide changes? We use existing learning objectives and controls. The evidence concerns these cohorts and does not validate clinical diagnosis or patient-level fusion.
+
+\section{Related Work}
+\subsection{Measurement targets and protocols}
+Home camera studies distinguish clinician-rated motor signs \cite{islam} from case discrimination among people with minimal tapping impairment and controls \cite{clinical}. Repeated assessments across medication states \cite{extra} and video degradation tests \cite{quality} show why recording conditions matter. In smartphone data, matching on age and sex reduced discrimination \cite{go}. Lee et al.\ \cite{lee} compared demographics alone with models that appended demographics to task features, including touchscreen tapping, spiral and wave measures. We estimate the paired change from adding camera-derived features to demographics. Repeated mobile testing \cite{paired} addresses a distinct question of reliability.
+
+Chandra et al.\ \cite{chandra} fit separate classifiers for static and blinking spirals. Zhu et al.\ \cite{zhu} transferred pressure-free kinematics from phone to pen using common acceleration and jerk features. Alongside cross-database handwriting studies \cite{draw}, these establish precedents for protocol comparisons. We hold the trained model, calibration and threshold fixed and compare two guides within the same held-out files.
+
+\subsection{What can transfer without paired observations?}
+Singh and Tripathi \cite{singh} studied multimodal classification involving drawings. Their bibliographic record leaves participant linkage unresolved. Chaudhuri et al.\ \cite{mem,memfour} used mutually exclusive cohorts, Siamese learning and labeled reference examples. We instead tie a hidden map across tasks and restrict triplet \cite{face} and supervised contrastive comparisons \cite{sup} to each source.
+
+Permutation controls have exposed identity confounding in PD data \cite{identity}. In medical imaging, Vadlamudi et al.\ \cite{site} shuffled an auxiliary anatomical label to distinguish informative supervision from a generic training effect. Here the perturbed label belongs to a separate cohort. Likewise, prior work on site prediction \cite{zech} and acquisition shortcuts \cite{shortcut} motivates testing how readily tablet features identify a collection batch.
+
+\widefig{architecture}{Separate archived endpoints and browser measurements. The dashed box marks a future use requiring linked visits.}{arch}
+\section{Materials and Datasets}
+\subsection{Camera tapping}
+We used the ROC-HCI June 2023 feature release accompanying \cite{islam}. The original study enrolled 250 participants. Its 489 scored hand records yielded 241 groups under the filename parser. Five had one observation and six had four. Requiring exactly one left and one right retained 230 groups. Of these, 156 reported PD and 74 answered negatively. Mean ages were 65.39 and 53.24 years, respectively. Recorded male counts were 99 and 28. These are recorded gender categories. Neither the identity mapping nor the diagnostic field was independently adjudicated.
+
+The source supplies video-derived angle summaries and expert motor ratings from 0 to 4. Our binary endpoint is the reported diagnosis field. The rating enters only a separate training projection in one follow-up analysis. Home recording hardware and medication state were insufficiently documented for adjustment. We had no raw video for clinical sequence modeling.
+
+\subsection{Digitized spiral drawing}
+ParkinsonHW (UCI 395) contains Wacom Cintiq 12WX tablet records from 62 people labeled PD and 15 controls \cite{uci,chandra}. We used each file as an operational participant proxy. Of 76 steady traces, 75 had valid increasing time, leaving 60 PD and 15 controls. The first directory contributed 24 PD and all controls. The additional directory contributed 36 PD. Directory membership can thus be predictive by construction. Age and sex were unavailable for reliable joint adjustment.
+
+A separate comparison required a valid trace from the same file under both steady and blinking guides. We excluded repeated blinking paths from both implicated files and checked for exact reuse of steady paths. The intersection comprised 53 PD and 15 control files. This is a paired comparison of drawing conditions only. No participant key links these files to the tapping cohort. Wave drawing is available in the measurement interface and has no disease labels in this analysis.
+
+\section{Proposed Methodology}
+\subsection{Tapping measurements}
+For browser frame $t$, let $p_{jt}$ denote image-plane pixel coordinates of hand landmark $j$. We measure
+\begin{equation}
+ d_t=\frac{\|p_{4t}-p_{8t}\|_2}{\|p_{0t}-p_{9t}\|_2},
+ \label{eq:hand}
+\end{equation}
+using the two fingertips, wrist and middle-finger base, respectively. After validity checks, a three-sample median filter precedes alternating opening and closing transitions exceeding 0.14 palm units. The resulting events describe excursion, timing and interruptions. This normalization adjusts for apparent hand size. It cannot recover out-of-plane motion.
+
+The offline inputs in Fig.~\ref{fig:arch} follow the released angle pipeline instead. Each hand vector contains median amplitude, two amplitude decrement measures, median speed, median frequency and its slope, period standard deviation and entropy, interruptions and freezes. For left and right vectors $l,r$, we concatenate $(l+r)/2$ with $|l-r|$ elementwise. This retains asymmetry magnitude while discarding laterality. Six additional summaries per hand yield a 32-feature extension detailed in the supplement.
+
+\subsection{Spiral features}
+We center the bounding box, divide by the maximum coordinate span and interpolate 1,000 points at equal arc-length intervals. Relative to the first point, let $r_i$ and $\theta_i$ denote radius and unwrapped angle of sample $i$. For fitted intercept $a$ and slope $b$, the log residual feature is
+\begin{equation}
+ g=\log\left(1+\min_{a,b}\sum_{i=2}^{1000}(r_i-a-b\theta_i)^2\right).
+\end{equation}
+Seven further features measure radial step variability, the 90th percentile of absolute residuals, mean and upper-tail turning, reversal fraction, path length and third differences. Timing features use 128 uniformly timed positions. We calculate log duration, the coefficient of variation and lower decile of step lengths, and mean third-difference magnitude. The pressure variable is the number of local pressure peaks per second. A separate source comparator pairs that rate with a spline-based radial residual. Sensor absence precludes both pressure models.
+
+\subsection{Independent and shared representations}
+For each task $m$ and standardized input $x_m$, define
+\begin{align}
+ h_m&=\tanh(A_m x_m+b_m),\\
+ z_m&=\tanh(W_m h_m+c_m),\\
+ s_m&=v_m^\top z_m+e_m .
+\end{align}
+The learned affine maps have weights $A_m,W_m,v_m$ and biases $b_m,c_m,e_m$. Hidden widths are 12 and 6. Independent models start with identical copies of the second map. Shared models tie $W_m,c_m$ throughout training. Inputs and output heads remain task-specific. One arm applies inverted input dropout with independent retention probability 0.8 during training.
+
+For label $y_i$, logit $s_i$ and training count $n_m$ within task $m$, we minimize
+\begin{equation}
+ \mathcal L=\sum_m\left[\frac{1}{n_m}\sum_{i\in m}
+ \big(\log(1+\exp s_i)-y_i s_i\big)+0.1R_m\right].
+\end{equation}
+Each task has equal weight despite the difference in sample size. The default penalty $R_m$ is zero.
+
+\subsection{Metric objectives}
+Let $u_i$ be the unit-normalized embedding and $S_{ij}=u_i^\top u_j$. Within a task, $P_i$ contains other same-label examples and $N_i$ contains opposite-label examples. We average one of the following losses over anchors to obtain $R_m$. The hard triplet variant uses shared weights across examples, as in a Siamese design, without generating patient pairs. Its loss is
+\begin{equation}
+ L_i^{\rm tri}=\max(0,0.2+\max_{j\in N_i}S_{ij}-\min_{j\in P_i}S_{ij}).
+\end{equation}
+The supervised contrastive alternative is
+\begin{equation}
+ L_i^{\rm con}=-\frac{1}{|P_i|}\sum_{j\in P_i}\log
+ \frac{\exp(S_{ij}/0.2)}{\sum_{k\ne i}\exp(S_{ik}/0.2)}.
+\end{equation}
+For the prototype variant, let $q_c$ be the normalized mean of $u_i$ for training class $c$, including the anchor when applicable. We apply cross-entropy to class logits $u_i^\top q_c/0.3$. These centroids are local to each training task. No cross-source pair or prototype imposes a common diagnosis.
+
+\subsection{Covariates, calibration and abstention}
+We compare logistic regression on age and recorded gender with motor-only and concatenated inputs. A residualized arm removes a training-only least-squares prediction of motor variables from demographics and an intercept. We also examine overlap weighting and matching. The calibrated score is $\sigma(\alpha s+\beta)$, where $\sigma$ is the logistic function and $\alpha,\beta$ are estimated from inner held-out logits. For nonpositive slope, we use training prevalence. The resulting numbers are study-specific scores. A source prevalence shift can change calibration even when the ranking is stable.
+
+Browser quality checks precede measurement. Missing tasks remain missing. A future paired study could learn a gate over compatible calibrated scores using quality and uncertainty, with abstention for incomplete or discordant visits. That proposal requires the same clinical reference for both tasks. We fitted no such gate.
+
+\input{results}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

@@ -1,0 +1,18 @@
+\begin{table}[!t]
+\caption{Spiral ablations and guide shift. AUROC on 75 steady files, balanced accuracy on 68 matched files.}\label{tab:guide}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}\toprule
+Method & AUROC & Steady BA & Blink BA\\\midrule
+Logistic & .900 & .772 & .624\\
+Shared & .918 & .796 & .667\\
+Triplet & .954 & .814 & .600\\
+Shape + time & .899 & .781 & .633\\
+Timing & .793 & .496 & .548\\
+Turns & .814 & .491 & .472\\
+Turns + time & .814 & .614 & .691\\
+Two-guide turns & .831 & .491 & .481\\
+Two-guide shape & .912 & .772 & .591\\
+Pressure & .954 & .967 & .848\\
+Shape + time + pressure & .980 & .914 & .900\\
+\bottomrule\end{tabular*}
+\end{table}
