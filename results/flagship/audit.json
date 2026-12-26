@@ -1,0 +1,47 @@
+{
+  "verification_code": "60760b34705b41c32caf9b47b686f0b7501e1e9e6e70b345ec7539c6a0b31335",
+  "python": "3.12.6",
+  "cpu": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+  "psutil": "7.0.0",
+  "sst_duplicate_rasters": 0,
+  "encoder_seconds_75_including_setup": 3.3358201000010013,
+  "sst": {
+    "batch_only_auc": 0.8,
+    "sampling_rate_auc": 0.19777777777777777,
+    "added_batch_pd": 36,
+    "added_batch_controls": 0,
+    "runs": [
+      {
+        "scope": "exact",
+        "seed": 42,
+        "n": 75,
+        "controls": 15,
+        "mean_auc": 0.9994166666666666,
+        "min_auc": 0.9958333333333333,
+        "max_auc": 1.0,
+        "mean_abs_change_pressure_minus10pct": 0.04396315789473684
+      },
+      {
+        "scope": "repeat",
+        "seed": 734,
+        "n": 75,
+        "controls": 15,
+        "mean_auc": 0.9992083333333334,
+        "min_auc": 0.99375,
+        "max_auc": 1.0,
+        "mean_abs_change_pressure_minus10pct": 0.03897894736842106
+      },
+      {
+        "scope": "original_batch",
+        "seed": 734,
+        "n": 39,
+        "controls": 15,
+        "mean_auc": 0.9980208333333335,
+        "min_auc": 0.9479166666666666,
+        "max_auc": 1.0,
+        "mean_abs_change_pressure_minus10pct": 0.06209999999999999
+      }
+    ]
+  },
+  "dst_duplicate_rasters": 0
+}

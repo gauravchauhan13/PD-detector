@@ -2,6 +2,59 @@ const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
 const cv = (a) =>
   (100 * Math.sqrt(mean(a.map((x) => (x - mean(a)) ** 2)))) / mean(a);
 const diff = (a) => a.slice(1).map((x, i) => x - a[i]);
+const rms = (a) => Math.sqrt(mean(a.map((x) => x * x)));
+const decrement = (a) => 100 * (1 - mean(a.slice(-2)) / mean(a.slice(0, 2)));
+
+// Use observed intervals and derivative midpoints. Skip very short intervals
+// and dropped-frame windows for derivatives rather than filling in landmarks.
+function kinetics(values, times) {
+  let a = values,
+    t = times;
+  const result = {};
+  for (const key of [
+    "RMS velocity (palms/s)",
+    "RMS acceleration (palms/s²)",
+    "RMS jerk (palms/s³)",
+  ]) {
+    a = diff(a).map((d, i) => {
+      const dt = t[i + 1] - t[i];
+      return dt >= 0.005 && dt <= 0.1 ? d / dt : NaN;
+    });
+    t = t.slice(1).map((v, i) => (v + t[i]) / 2);
+    const usable = a.filter(Number.isFinite);
+    if (usable.length < a.length * 0.8) break;
+    result[key] = rms(usable);
+  }
+  return result;
+}
+
+// Windowed Fourier projection at actual sample times, 0.5–6 Hz.
+function peakFrequency(values, times) {
+  const duration = times.at(-1) - times[0],
+    center = mean(values);
+  const signal = values.map(
+    (d, i) =>
+      (d - center) *
+      Math.sin((Math.PI * (times[i] - times[0])) / duration) ** 2,
+  );
+  let best = 0,
+    hz;
+  for (let k = Math.ceil(0.5 * duration); k <= 6 * duration; k++) {
+    let x = 0,
+      y = 0;
+    for (let i = 0; i < signal.length; i++) {
+      const angle = (2 * Math.PI * k * (times[i] - times[0])) / duration;
+      x += signal[i] * Math.cos(angle);
+      y += signal[i] * Math.sin(angle);
+    }
+    if (x * x + y * y > best) {
+      best = x * x + y * y;
+      hz = k / duration;
+    }
+  }
+  return hz;
+}
+
 export function taps(rows, live = false) {
   const valid = rows.filter((r) => Number.isFinite(r.d));
   const times = valid.map((r) => r.t),
@@ -12,6 +65,15 @@ export function taps(rows, live = false) {
   if (
     !live &&
     (valid.length < 45 ||
+      seconds > 8.25 ||
+      times[0] < 0 ||
+      times[0] > 0.25 ||
+      times.at(-1) < 7.75 ||
+      times.at(-1) > 8.25 ||
+      valid.some((r) => r.d < 0 || r.d > 4) ||
+      rows.some(
+        (r, i) => !Number.isFinite(r.t) || (i && r.t <= rows[i - 1].t),
+      ) ||
       !Number.isFinite(seconds) ||
       seconds < 7.5 ||
       fps < 14.95 ||
@@ -27,12 +89,14 @@ export function taps(rows, live = false) {
   );
   let low = 0,
     high = 0,
-    up = false;
+    up = false,
+    onset;
   const events = [];
   for (let i = 1; i < smooth.length; i++) {
     if (!up) {
       if (smooth[i] < smooth[low]) low = i;
       if (smooth[i] - smooth[low] > 0.14) {
+        onset ??= times[i];
         high = i;
         up = true;
       }
@@ -67,7 +131,33 @@ export function taps(rows, live = false) {
   const typical = [...intervals].sort((a, b) => a - b)[
     Math.floor(intervals.length / 2)
   ];
+  const speeds = events.map((e) => e.open);
+  const motion = kinetics(smooth, times);
+  const jerk = motion["RMS jerk (palms/s³)"];
+  if (Number.isFinite(jerk))
+    motion["Normalized jerk"] = (jerk * mean(intervals) ** 3) / mean(amps);
+  const drift = valid.map((r) => r.wrist).filter(Boolean);
+  let maxShift = 0;
+  for (let i = 1; i < drift.length; i++) {
+    const [x, y, palm] = drift[i],
+      [a, b, previous] = drift[i - 1];
+    maxShift = Math.max(
+      maxShift,
+      Math.hypot(x - a, y - b) / Math.min(palm, previous),
+    );
+  }
+  if (maxShift > 0.65)
+    throw Error(
+      "Hand or camera moved abruptly. Rest your wrist and keep the camera still.",
+    );
   return {
+    ...motion,
+    ...(drift.length ? { "Max wrist shift (palms)": maxShift } : {}),
+    "Max gap (ms)": 1000 * Math.max(...gaps),
+    "Duration (s)": seconds,
+    "Speed decrement (%)": decrement(speeds),
+    "Onset delay (ms)": 1000 * onset,
+    "Peak frequency (Hz)": peakFrequency(smooth, times),
     Taps: events.length,
     "Frequency (Hz)": 1 / mean(intervals),
     "Interval (ms)": 1000 * mean(intervals),
@@ -76,7 +166,7 @@ export function taps(rows, live = false) {
     "Amplitude CV (%)": cv(amps),
     "Opening (palms/s)": mean(events.map((e) => e.open)),
     "Closing (palms/s)": mean(closing),
-    "Decrement (%)": 100 * (1 - mean(amps.slice(-2)) / mean(amps.slice(0, 2))),
+    "Decrement (%)": decrement(amps),
     Hesitations: intervals.filter((x) => x > 1.5 * typical && x <= 2 * typical)
       .length,
     Pauses: intervals.filter((x) => x > 2 * typical).length,
@@ -99,7 +189,15 @@ export function guide(kind) {
       });
 }
 export function strokes(points, kind) {
+  if (
+    !["Line", "Spiral", "Wave", "Freehand"].includes(kind) ||
+    !Array.isArray(points) ||
+    points.length > 10000
+  )
+    throw Error("Unsupported drawing");
   const ref = guide(kind),
+    covered = new Set(),
+    segments = [],
     speed = [],
     acc = [],
     pressure = [],
@@ -109,12 +207,30 @@ export function strokes(points, kind) {
     interruptions = 0,
     lastAngle;
   const path = points.map(({ x, y, t, p, start }, i) => {
-    if (!Number.isFinite(x + y + t) || x < 0 || x > 500 || y < 0 || y > 500)
+    if (
+      ![x, y, t].every(Number.isFinite) ||
+      t < 0 ||
+      (i && points[i - 1].t >= t) ||
+      (p != null && (!Number.isFinite(p) || p < 0 || p > 1)) ||
+      x < 0 ||
+      x > 500 ||
+      y < 0 ||
+      y > 500
+    )
       throw Error("Invalid coordinates");
     if (p > 0) pressure.push(p);
-    const err = ref.length
-      ? Math.min(...ref.map((r) => Math.hypot(x - r.x, y - r.y)))
-      : 0;
+    let err = ref.length ? Infinity : 0;
+    for (let j = 0; j < ref.length; j++) {
+      const d = Math.hypot(x - ref[j].x, y - ref[j].y);
+      err = Math.min(err, d);
+      if (d <= 25) covered.add(j);
+    }
+    if (!i || start)
+      segments.push({ start: t, length: 0, samples: 0, squaredError: 0 });
+    const segment = segments.at(-1);
+    segment.end = t;
+    segment.samples++;
+    segment.squaredError += err ** 2;
     errors.push(err);
     if (i && start) {
       interruptions++;
@@ -127,6 +243,7 @@ export function strokes(points, kind) {
         d = Math.hypot(dx, dy);
       if (dt <= 0) throw Error("Invalid timing");
       length += d;
+      segment.length += d;
       if (!prev.start && speed.length)
         acc.push(Math.abs(d / dt - speed.at(-1).d) / dt);
       speed.push({ t, d: d / dt });
@@ -141,20 +258,44 @@ export function strokes(points, kind) {
   });
   if (speed.length < 10 || length < 50 || !acc.length)
     throw Error("Trace a longer continuous stroke.");
+  const duration = points.at(-1).t - points[0].t;
   const metrics = {
+    "Duration (s)": duration,
+    "Event rate (Hz)": (points.length - 1) / duration,
     "Length (px)": length,
     "Speed (px/s)": mean(speed.map((s) => s.d)),
     "Abs acceleration (px/s²)": mean(acc),
     "Turns >45°": turns.filter((a) => a > Math.PI / 4).length,
     Interruptions: interruptions,
   };
-  if (pressure.length) metrics.Pressure = mean(pressure);
-  if (ref.length)
+  if (pressure.length && pressure.some((p) => p !== 0.5))
+    metrics.Pressure = mean(pressure);
+  if (ref.length) {
+    if (covered.size / ref.length < 0.65)
+      throw Error("Trace the entire guide from start to finish.");
     Object.assign(metrics, {
+      "Guide coverage (%)": (100 * covered.size) / ref.length,
       "Deviation (px)": mean(errors),
       "RMS error (px)": Math.sqrt(mean(errors.map((x) => x * x))),
     });
-  return { path, speed, metrics };
+  }
+  if (
+    !Object.values(metrics).every(
+      (v) => Number.isFinite(v) && Math.abs(v) <= 1e12,
+    )
+  )
+    throw Error("Unusable event timing");
+  return {
+    path,
+    speed,
+    metrics,
+    segments: segments.map(({ squaredError, ...stroke }) => ({
+      ...stroke,
+      ...(ref.length
+        ? { rmsError: Math.sqrt(squaredError / stroke.samples) }
+        : {}),
+    })),
+  };
 }
 export function sample(rate = 2) {
   return Array.from({ length: 241 }, (_, i) => {

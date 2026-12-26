@@ -4,7 +4,7 @@ jobs:
   research:
     runs-on: ubuntu-latest
     env:
-      MODULES: dashboard/main.py dashboard/reports.py migrations training/compare.py training/train_drawing.py evaluation/explain.py evaluation/registry.py tests/test_neuro.py tests/browser.py
+      MODULES: tests/test_readiness.py dashboard/main.py dashboard/reports.py migrations training/compare.py training/train_drawing.py evaluation/explain.py evaluation/registry.py tests/test_neuro.py tests/browser.py tests/test_release.py tests/test_research_fusion.py dashboard/retention.py deployment evaluation/release_registry.py inference/research_fusion.py
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -12,17 +12,24 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - run: pip install -r requirements-dev.txt
+          node-version: '22.17.0'
+      - run: pip install -r requirements-dev.txt -c requirements-release.txt
       - run: ruff check $MODULES && ruff format --check $MODULES
-      - run: npx --yes prettier@3.5.3 --check dashboard/static/*.mjs dashboard/static/neuro.css dashboard/static/neuro.html tests/motion.mjs
-      - run: node tests/motion.mjs
-      - run: python -m pytest tests/test_neuro.py --cov=dashboard.main --cov=dashboard.reports
+      - run: npx --yes prettier@3.5.3 --check dashboard/static/*.mjs dashboard/static/neuro.css dashboard/static/neuro.html tests/*.mjs workbench/*.mjs
+      - run: node tests/motion.mjs && node tests/research.mjs && node tests/workbench.mjs && node tests/compatibility.mjs && node tests/workbench-paired.mjs
+      - run: python -m pytest tests/test_neuro.py tests/test_release.py tests/test_research_fusion.py tests/test_safeguards.py tests/test_readiness.py tests/browser_compat.py --cov=dashboard.main --cov=dashboard.reports
       - run: python -m playwright install --with-deps chromium
       - run: |
           alembic upgrade head
           uvicorn dashboard.main:app --port 8041 --no-access-log &
           for i in {1..20}; do curl -fsS http://localhost:8041/api/v1/health && break || sleep 1; done
           python tests/browser.py
+      - run: python deployment/smoke.py
+      - run: python deployment/archive.py scratch/candidate-*/app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neurotrace-staging
+          path: output/NeuroTrace-web-ready.*
+          if-no-files-found: error
       - run: docker build -t neurotrace .
 

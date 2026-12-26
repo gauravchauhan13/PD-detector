@@ -1,0 +1,30 @@
+{
+  "max_error": 8.881784197001252e-15,
+  "top_retention": 0.9631901840490797,
+  "top_shift": 0.2747323828667448,
+  "bottom_shift": 0.009754983006357172,
+  "mean_abs": {
+    "wrist_mvmnt_y_max": 0.06156877539747693,
+    "aperiodicity_denoised": 0.015408804329045634,
+    "periodVarianceNorm_trimmed": 0.10913260561213413,
+    "maxFreezeDuration_denoised": 0.053032153132322374,
+    "maxFreezeDuration_trimmed": 0.02405070699869008,
+    "period_min_denoised": 0.011430657104644878,
+    "period_quartile_range_trimmed": 0.09677097490571468,
+    "frequency_quartile_range_denoised": 0.03405050280951882,
+    "frequency_stdev_denoised": 0.014320240114691447,
+    "frequency_lr_fitness_r2_denoised": 0.014701106600761557,
+    "frequency_lr_fitness_r2_trimmed": 0.0126863227911011,
+    "frequency_lr_slope_trimmed": 0.016352113872747324,
+    "amplitude_median_denoised": 0.12869666395859503,
+    "amplitude_quartile_range_denoised": 0.026442239478812236,
+    "amplitude_max_denoised": 0.15114441309837595,
+    "amplitude_stdev_trimmed": 0.06860857216620174,
+    "amplitude_decrement_end_to_mean_denoised": 0.06538044131063739,
+    "amplitude_decrement_slope_trimmed": 0.05470162919909042,
+    "amplitude_decrement_end_to_mean_trimmed": 0.020916627546055642,
+    "speed_quartile_range_denoised": 0.2535444782535672,
+    "speed_min_trimmed": 0.04518314162538122,
+    "acceleration_min_denoised": 0.010384386888143486
+  }
+}

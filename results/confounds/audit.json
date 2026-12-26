@@ -1,0 +1,44 @@
+{
+  "code": "98e048b25a7634c126297d6ea4dca56f85b1b1ce1b79ba6ad2e1c8512179e012",
+  "data": "4181243d64c29382a0035a9bca3ebcf446079b65c70a0b343fe7975372dc92e6",
+  "split_hash": "6184745290805b95b3e919d1727bf8328934339c0a430ababcbc066d7390aff9",
+  "seed": 318,
+  "repeats": 5,
+  "folds": 5,
+  "model": {
+    "n_estimators": 100,
+    "n_jobs": 1
+  },
+  "python": "3.12.6",
+  "packages": {
+    "scikit-learn": "1.5.2",
+    "numpy": "2.4.4",
+    "scipy": "1.15.2",
+    "pandas": "2.3.3",
+    "pillow": "12.2.0"
+  },
+  "n": 75,
+  "new_pd": 36,
+  "controls": 15,
+  "raw_xy_duplicates": 0,
+  "identical_rasters": 0,
+  "max_iou": 0.4563737623762376,
+  "min_rms_px": 2.859731161356562,
+  "near_pairs": 0,
+  "permutation_brier_increase": {
+    "all": {
+      "rss": 0.04416506666666666,
+      "pressure": 0.10603733333333333
+    },
+    "original": {
+      "rss": 0.07536621428571429,
+      "pressure": 0.20761199999999996
+    }
+  },
+  "added_batch_sensitivity": {
+    "source": 1.0,
+    "unit_arc_rss": 0.9444444444444444,
+    "ink": 0.8888888888888888
+  },
+  "elapsed_seconds": 87.39242320000267
+}

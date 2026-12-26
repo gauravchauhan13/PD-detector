@@ -1,0 +1,11 @@
+source,task,variant,metric,published
+NT01 Table 3,tap,nested22,mae,0.5802
+NT01 Table 3,tap,nested22,accuracy,0.5092
+NT05 Table 2,sst,r2,mean_split_auc,0.910
+NT05 Table 2,sst,rss,mean_split_auc,0.887
+NT05 Table 2,sst,pressure,mean_split_auc,0.934
+NT05 Table 2,sst,rss+pressure,mean_split_auc,0.999
+NT05 Table 2,dst,r2,mean_split_auc,0.906
+NT05 Table 2,dst,rss,mean_split_auc,0.956
+NT05 Table 2,dst,pressure,mean_split_auc,0.779
+NT05 Table 2,dst,rss+pressure,mean_split_auc,0.975

@@ -1,5 +1,7 @@
 # NeuroTrace verification log
 
+The [flagship release report](../reports/FLAGSHIP.md) tracks the current candidate. Entries below are historical.
+
 1. Baseline • 40 tests passed in 97.42 s on Windows. Existing changes retained. The legacy dashboard blends unlike outcomes, relies on a mutable process dictionary and uses fixed palm assumptions. Tests can silently skip local files. Archived metrics and older clinical claims are historical only. The drawing manifest mixes wave and spiral with inferred IDs. The 234 HUBU feature rows represent 118 recorded IDs. No PD4T training assumed. Docker unavailable.
 2. Capture modules pass Node syntax and synthetic frequency, dropout and reference checks. Physical camera and pen verification pending.
 3. Grouped holdout experiments completed for tapping and drawing features. XGBoost TreeSHAP sums verified against margins. CNN runs pending. No model release.

@@ -1,3 +1,4 @@
+import { compatible, trend } from "./research.mjs";
 const $ = (id) => document.getElementById(id);
 let key = "";
 const escape = (s) =>
@@ -6,7 +7,15 @@ const escape = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-const local = () => JSON.parse(localStorage.getItem("nt.saved") || "[]");
+const retention = () => Number(localStorage.getItem("nt.days")) || 90;
+function local() {
+  const records = JSON.parse(localStorage.getItem("nt.saved") || "[]");
+  const kept = records.filter(
+    (r) => Date.parse(r.date) > Date.now() - retention() * 86400000,
+  );
+  if (kept.length !== records.length) store(kept);
+  return kept;
+}
 const store = (data) => localStorage.setItem("nt.saved", JSON.stringify(data));
 const date = (r) => new Date(r.date).toLocaleString();
 const message = (s) => {
@@ -21,6 +30,9 @@ const compact = (r) => {
     date,
     values,
     synthetic,
+    device: r.device ?? "unknown",
+    protocol: r.protocol ?? "legacy",
+    model: r.model ?? "none",
     note,
     points:
       r.points ||
@@ -32,6 +44,7 @@ const compact = (r) => {
 async function api(route, method = "GET", data) {
   const res = await fetch("/api/v1/" + route, {
     method,
+    signal: AbortSignal.timeout(15000),
     headers: {
       Authorization: "Bearer " + key,
       "Content-Type": "application/json",
@@ -63,10 +76,11 @@ export async function report(r, list, hands = []) {
   try {
     const previous = (r.synthetic ? list : [...list, ...(await saved())])
       .filter(
-        (p) => p.kind === r.kind && Date.parse(p.date) < Date.parse(r.date),
+        (p) => compatible(p, r) && Date.parse(p.date) < Date.parse(r.date),
       )
       .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
     const res = await fetch("/api/v1/report", {
+      signal: AbortSignal.timeout(20000),
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -94,8 +108,7 @@ export function savePanel(selection) {
     }));
     try {
       if (key)
-        for (const session of sessions)
-          await api("sessions", "POST", { consent: true, session });
+        await api("sessions/bundle", "POST", { consent: true, sessions });
       else
         store([
           ...local().filter((s) => !sessions.some((r) => r.id === s.id)),
@@ -182,14 +195,26 @@ export function historyPage(main, demo) {
         '"';
       const lines = rows.flatMap((r) =>
         Object.entries(r.values).map(([k, v]) =>
-          [r.id, r.date, r.synthetic, r.kind, r.note, k, v]
+          [
+            r.id,
+            r.date,
+            r.synthetic,
+            r.kind,
+            r.device,
+            r.protocol,
+            r.model,
+            r.note,
+            k,
+            v,
+          ]
             .map((x) => (typeof x === "number" ? x : quote(x)))
             .join(","),
         ),
       );
       download(
         new Blob([
-          "id,date,synthetic,task,note,measurement,value\n" + lines.join("\n"),
+          "id,date,synthetic,task,device,protocol,model,note,measurement,value\n" +
+            lines.join("\n"),
         ]),
         "sessions.csv",
       );
@@ -216,6 +241,11 @@ export function compare(main, demo) {
         $("diff").textContent = "Select the same task or two hands.";
         return;
       }
+      if (!compatible(a, b, true)) {
+        $("diff").textContent =
+          "Choose matching devices, protocol versions and models. Older recordings may lack provenance.";
+        return;
+      }
       const keys = Object.keys(a.values).filter((k) => k in b.values);
       $("diff").innerHTML =
         `<h2>Baseline → comparison</h2><p>Quality passed for both entries. Select a measurement to explore the trend for ${escape(a.kind)}.</p><select aria-label="Metric" id="metric">${keys.map((k) => `<option>${escape(k)}</option>`).join("")}</select><div id="trend"></div>` +
@@ -227,17 +257,23 @@ export function compare(main, demo) {
           .join("");
       $("metric").onchange = () => {
         const k = $("metric").value,
-          group = rows.filter((r) => r.kind === a.kind && k in r.values);
+          group = rows.filter((r) => compatible(r, a) && k in r.values);
+        const values = group.map((r) => r.values[k]),
+          t = trend(values);
+        const summary = `<p>${escape(a.device)} · ${escape(a.protocol)} · ${t.n} comparable recordings</p><p>Baseline (up to 3 earlier visits) ${t.n > 1 ? t.baseline.toFixed(2) : "pending"} · Latest 3 mean ${t.rolling.toFixed(2)} · Sample SD ${t.sd?.toFixed(2) ?? "pending"}</p>${t.flag ? "<p>Latest value is unusual relative to earlier visits. Check recording conditions and repeat.</p>" : ""}`;
+
         const peak = Math.max(
           0.0001,
           ...group.map((r) => Math.abs(r.values[k])),
         );
-        $("trend").innerHTML = group
-          .map(
-            (r) =>
-              `<small>${date(r)} · ${r.values[k].toFixed(2)}</small><span class="bar" style="width:${(100 * Math.abs(r.values[k])) / peak}%"></span>`,
-          )
-          .join("");
+        $("trend").innerHTML =
+          summary +
+          group
+            .map(
+              (r) =>
+                `<small>${date(r)} · ${r.values[k].toFixed(2)}</small><span class="bar" style="width:${(100 * Math.abs(r.values[k])) / peak}%"></span>`,
+            )
+            .join("");
       };
       $("metric").onchange();
     }
@@ -256,6 +292,21 @@ export async function settings(main, demo) {
     '<article><button id="erase">Delete local history</button></article>',
   );
   const panel = $("erase");
+  panel.insertAdjacentHTML(
+    "beforebegin",
+    '<label>Local retention <select id="days"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">365 days</option></select></label><p>Older local entries expire when history is accessed.</p>',
+  );
+  $("days").value = retention();
+  $("days").onchange = () => {
+    if (
+      confirm("Apply this retention period and delete older local entries?")
+    ) {
+      localStorage.setItem("nt.days", $("days").value);
+      local();
+      message("Local retention updated.");
+    } else $("days").value = retention();
+  };
+
   $("erase").onclick = () => {
     if (confirm("Delete all locally saved summaries?")) {
       localStorage.removeItem("nt.saved");

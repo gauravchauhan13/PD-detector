@@ -1,0 +1,82 @@
+{
+  "tap": {
+    "n": 489,
+    "groups": 241,
+    "labels": [
+      108,
+      181,
+      141,
+      54,
+      5
+    ],
+    "splits": 241,
+    "manifest": "e542c02404f7bc556c2bafae8c9d566fd65bd9d591e8ae77a76409becf40b1bc",
+    "rows_per_group": {
+      "2": 230,
+      "4": 6,
+      "1": 5
+    },
+    "model_missing": 0
+  },
+  "sst": {
+    "n": 75,
+    "groups": 75,
+    "labels": [
+      15,
+      60
+    ],
+    "splits": 50,
+    "manifest": "740d63dc58f876277ae95f56a3a8c156fd2e90321faabc27304b2f3424fcd925",
+    "nonincreasing_time": 0,
+    "duration_ticks": [
+      3695.0,
+      18137.0,
+      103445.0
+    ],
+    "missing_cells": 0
+  },
+  "dst": {
+    "n": 70,
+    "groups": 70,
+    "labels": [
+      15,
+      55
+    ],
+    "splits": 50,
+    "manifest": "15cbc46da9c99b73c4b32af71e68a61a9c6395ef74fdeef218f2b02035857388",
+    "nonincreasing_time": 0,
+    "duration_ticks": [
+      3392.0,
+      17073.5,
+      78767.0
+    ],
+    "missing_cells": 0
+  },
+  "hubu": {
+    "n": 234,
+    "groups": 118,
+    "missing": 0,
+    "labels": {
+      "1": 99,
+      "0": 71,
+      "2": 38,
+      "3": 26
+    },
+    "mismatches": 0,
+    "sha256": "3701ba9b7a1a7c1d5b1f4011262cc3a715d7f0ef0e997db9f47ae0cde66098f3",
+    "source_labels": "1e15081cfc0aeab98b7e72c0a199e74bebc410bee4816f9f835294e8999a4677",
+    "rating_zero_noncontrol": 13
+  },
+  "archive": {
+    "n": 204,
+    "existing": 204,
+    "unique_files": 204,
+    "groups_inferred": 28,
+    "missing": 0,
+    "labels": {
+      "0": 102,
+      "1": 102
+    },
+    "sha256": "08c2ca5fd9a63237867259d8b3574cf89cba0cb0d8f019c036fb0c74bcd17554"
+  }
+}

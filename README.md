@@ -3,6 +3,18 @@
 
 Measure finger opening rhythm, replay hand landmarks and inspect drawing trajectories in a browser. Compare sessions against a personal baseline and explore the evidence behind offline motor models.
 
+**Release review** — Use the standalone source snapshot for technical evaluation. Its explicit file list is in `deployment/public-files.txt`. Run `python deployment/research_release.py` to rebuild the snapshot. The web archive is generated separately with `python deployment/archive.py scratch/candidate-<id>/app` after staging. Neither archive includes trained checkpoints or participant records. Physical input validation is pending. The web lock has an open Pillow advisory ([GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)). The vector report path does not evaluate ImageMath expressions. Recheck before deployment.
+
+**Previous hardened candidate** · [Final report](reports/FINAL_RELEASE.md) · [Acquisition controls](reports/CONFOUNDING.md) · [Physical checklist](reports/HARDWARE.md) · [Rights and attribution](NOTICE.md)
+
+**Earlier candidate** · [Flagship release and verification](reports/FLAGSHIP.md) · [Scientific audit](reports/SCIENTIFIC_VERIFICATION.md) · [Research workbench](workbench/README.md)
+
+The candidate adds quality checks, device-aware comparisons, optional history expiry, a research JSON export and a verified offline registry. Production remains on the previous build. To test the packaged app locally, install the development dependencies and Chromium, then run `python deployment/smoke.py`.
+
+[Phase 0 research report](reports/TECHNICAL_REPORT.md) · [Measured results](reports/TABLES.md) · [Reproduce the experiments](reports/REPRODUCE.md)
+
+The research models are offline. The browser reports movement measurements only. No combined prediction or clinical diagnosis is available.
+
 ![NeuroTrace landing page with a simulated hand and distance trace](docs/media/landing.png)
 
 [Open NeuroTrace](https://neurotrace-jet.vercel.app/) · [Try the interactive demo](https://neurotrace-jet.vercel.app/#demo) · [Sample research PDF](docs/media/demo.pdf) · [Experiment protocol](docs/EXPERIMENTS.md) · [Engineering guide](docs/README.md)
@@ -16,7 +28,7 @@ The hosted version keeps saved sessions in your browser. Server accounts are dis
 Use Python 3.12 from this directory. Activate an isolated environment before installation. The web demo needs no model weights, training data, credentials or camera.
 
 ```sh
-python -m pip install -r requirements-web.txt
+python -m pip install -r requirements-release.txt
 python -m alembic upgrade head
 python -m uvicorn dashboard.main:app --host 127.0.0.1 --port 8041 --no-access-log
 ```
@@ -122,16 +134,16 @@ TreeSHAP contributions reconstruct the XGBoost margin before calibration. The ar
 
 ## Docker and API
 
-Create .env from .env.example and replace POSTGRES_PASSWORD with a unique URL-safe value.
+Create a local .env containing POSTGRES_PASSWORD set to a unique URL-safe value.
 
 ```sh
 docker compose up --build
 ```
 
-Compose binds to [localhost:8000](http://localhost:8000). The standalone Python server above exposes [OpenAPI docs](http://127.0.0.1:8041/docs), [health](http://127.0.0.1:8041/api/v1/health) and [model readiness](http://127.0.0.1:8041/api/v1/models). Run the local Python path for the verified setup. GitHub Actions built the Docker image successfully. PostgreSQL execution remains unverified.
+Compose binds to [localhost:8000](http://localhost:8000). The standalone Python server above exposes [OpenAPI docs](http://127.0.0.1:8041/docs), [health](http://127.0.0.1:8041/api/v1/health) and [model readiness](http://127.0.0.1:8041/api/v1/models). Run the local Python path for the verified setup. Docker execution was not verified for this candidate. PostgreSQL execution remains unverified.
 
 ## Verification and roadmap
 
-45 Python tests passed with 85% statement coverage across the selected Python modules. Node tests exercise known-frequency signals, jitter, noise, gaps and invalid strokes. Playwright exercises the synthetic tour, reports, drawing, local history, mobile layouts and a simulated video stream with a substituted detector. See [verification details](docs/PROGRESS.md).
+73 Python tests passed in the full local workspace. The public snapshot contains a focused subset. Node tests exercise known-frequency signals, jitter, noise, gaps and invalid strokes. Playwright exercises the synthetic tour, reports, drawing, local history, mobile layouts and a simulated video stream with a substituted detector. See [verification details](docs/PROGRESS.md).
 
-Next steps include verifying participant identity across drawing tasks, prospective device testing, independent evaluation of the browser protocol and deployment review. Voice, facial analysis and paired multimodal modeling remain future research.
+Next steps include verifying participant identity across drawing tasks, prospective device testing, independent evaluation of the browser protocol and deployment review. The research scope is limited to finger tapping and drawing.

@@ -1,0 +1,7 @@
+{
+  "uci395.zip": "4181243d64c29382a0035a9bca3ebcf446079b65c70a0b343fe7975372dc92e6",
+  "LICENSE": "42edfdfa1c6ca2894d7b308c1b110d0911e2004e20e36b34927c0dacb92c46f6",
+  "model_training.py": "43e92da44d6640d1b80c8d926d22c15a224f06102078215c12f93b83510683a9",
+  "severity_dataset_dropped_correlated_columns.csv": "3f431e9dff99a2546ccda300a97badf1e6c23462e2577ab94b67b9efa1817f47",
+  "fingertapping_features_severity_diagnosis_June13_2023.csv": "93d590875d535d9e134d093903d2b15138f06d105e34e5c954be114b188e20b6"
+}

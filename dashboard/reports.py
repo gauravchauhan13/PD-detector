@@ -47,14 +47,14 @@ def page(c, r, p, number, total, report_id):
     label(
         40,
         632,
-        "Quality gate passed in client  |  Protocol v1  |  User-supplied measurements",
+        f"{r.protocol}  /  {r.device}  /  User-supplied measurements  /  Prediction and fusion unavailable",
     )
     label(40, 591, "MEASUREMENT", 10, True)
     label(246, 591, "CURRENT", 10, True)
     if p:
         label(348, 591, "PREVIOUS   " + p.date.date().isoformat(), 10, True)
     for i, (key, v) in enumerate(r.values.items()):
-        y = 565 - 20 * i
+        y = 565 - min(20, 405 / max(1, len(r.values) - 1)) * i
         label(40, y, key)
         label(246, y, f"{v:.2f}", 10, True, "#05746e")
         if p and key in p.values:
@@ -71,7 +71,7 @@ def page(c, r, p, number, total, report_id):
     if tap:
         label(
             40,
-            235,
+            136,
             "Bars show variability or visibility on a 0-100% scale. CV = standard deviation / mean.",
         )
     label(

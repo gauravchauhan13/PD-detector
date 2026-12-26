@@ -1,14 +1,16 @@
 # NeuroTrace engineering notes
 
+[Current release, safeguards and rollback](../reports/FINAL_RELEASE.md) supersede older staging notes.
+
 Start with the [project overview](../README.md), [verification log](PROGRESS.md) and [experiment protocol](EXPERIMENTS.md). Earlier project documents and viva material describe a legacy prototype. Its thresholds, weighted fusion, deployment commands and statements of clinical validity do not apply to NeuroTrace.
 
 ## Run and deploy
 
-Python 3.12 and a current Chromium browser were used locally. Run commands from the repository root. Install requirements-web.txt, run alembic upgrade head and launch uvicorn dashboard.main:app --no-access-log. Migrations use DATABASE_URL and default to a file called neurotrace.db in the current directory. A PostgreSQL deployment uses postgresql+psycopg with an encoded password. Run migrations once before multiple workers start.
+Python 3.12 and a current Chromium browser were used locally. Run commands from the repository root. Install requirements-release.txt, run alembic upgrade head and launch uvicorn dashboard.main:app --no-access-log. Migrations use DATABASE_URL and default to a file called neurotrace.db in the current directory. A PostgreSQL deployment uses postgresql+psycopg with an encoded password. Run migrations once before multiple workers start.
 
 The Docker image serves the web application and published aggregate metrics. It excludes training data and weights. For Compose, set POSTGRES_PASSWORD to a unique URL-safe value in .env before the first start. The database uses a named volume. Run docker compose down to stop the stack and retain that volume. Bind a TLS reverse proxy to the app for remote access. Use HTTPS for cameras outside localhost.
 
-Before any public deployment add account creation limits, request size limits, retention and backup policies, access controls and independent privacy review. Use an isolated origin. The prototype stores local summaries in localStorage, server summaries in ordinary database rows and access keys only as digests. A lost key cannot be recovered. Disconnecting clears the active key. Deleting saved entries does not erase active tab memory, downloaded exports or backups. Reload to clear tab memory. Do not use identifiable data.
+Set shared edge quotas in addition to per-process limits, enforce ingress limits, document backups and obtain independent privacy review before opening a server vault. POST requests require a content length and are capped at 256,000 bytes. Configure NEUROTRACE_RETENTION_DAYS (90 by default) and schedule python -m dashboard.retention daily. Use an isolated origin. The prototype stores local summaries in localStorage, server summaries in ordinary database rows and access keys only as digests. A lost key cannot be recovered. Disconnecting clears the active key. Deleting saved entries does not erase active tab memory, downloaded exports or backups. Reload to clear tab memory. Do not use identifiable data.
 
 ## API
 
@@ -18,6 +20,9 @@ Before any public deployment add account creation limits, request size limits, r
 | models | GET | Check aggregate files and live release status |
 | accounts | POST | Create a pseudonymous bearer key, shown once |
 | accounts | DELETE | Delete account and its entries |
+| ready | GET | Check storage, aggregate registry and assets |
+| registry | GET | Offline metadata and hashes, never model files |
+| sessions/bundle | POST | Consent-gated atomic save of hands and one drawing |
 | sessions | GET, POST | List or upsert a consented summary |
 | sessions/{session_id} | DELETE | Delete one owned record |
 | report | POST | Render a PDF with an optional previous record of the same task. A drawing can include up to two distinct hand records in the hands array |
@@ -50,6 +55,6 @@ Use the final command in the full ML environment. The browser script writes scre
 
 ### Vercel deployment
 
-From a clean checkout run python deployment/prepare.py and then vercel deploy scratch/neurotrace --yes. The staging directory contains only the web assets, aggregate experiment summaries, FastAPI and PDF code. Preview mode disables server persistence. Users can save history locally and request transient PDF generation. Use a fresh staging directory on every build.
+Run `python deployment/smoke.py` to build and verify a fresh candidate in the printed scratch directory. Use that tested app directory for preview review. Production promotion remains separate. The staging directory contains only the web assets, aggregate experiment summaries, FastAPI and PDF code. Preview mode disables server persistence. Users can save history locally and request transient PDF generation. Use a fresh staging directory on every build.
 
 [Hosted application](https://neurotrace-jet.vercel.app/). The root vercel.json disables [automatic Git deployments](https://vercel.com/docs/project-configuration/git-configuration) because the repository includes offline training dependencies. Use the staged web package for Vercel releases.

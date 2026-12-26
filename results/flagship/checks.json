@@ -1,0 +1,15 @@
+{
+  "full": "64 passed, 3 warnings in 70.34s (0:01:10)",
+  "public": "22 passed, 2 skipped, 1 warning in 6.81s",
+  "locked": "11 passed, 1 warning in 7.06s",
+  "browser": "packaged smoke exit code 0, no page errors",
+  "video": "0 Local clip reached drawing",
+  "node": {
+    "workbench": "Research workbench transaction, privacy, parity, grouping and ICC tests passed.",
+    "workbench-paired": "Synthetic prospective protocol validation, missingness, allocation and withdrawal passed.",
+    "compatibility": "PASS 48 camera geometries/rates, 8 drawing cases, 14 offline model exclusions.",
+    "motion": "Frame validity, mirroring, signal features, stroke coverage and device tests passed.",
+    "research": "Assessment and comparison contracts passed"
+  },
+  "package_sha256": "e873eb41430c05c5c2cbcf9925b5bc173210c6031fd05726f2c13345bae2741b"
+}

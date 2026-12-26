@@ -1,0 +1,24 @@
+{
+  "id": "20261225T172702-sst-hybrid-301036",
+  "fold": 0,
+  "n": 38,
+  "target": "positive logit",
+  "baseline": "training mean embedding and descriptors",
+  "blocks": {
+    "frozen_image": {
+      "mean_absolute": 0.5107202760080265,
+      "sign_stability": 1.0,
+      "max_occlusion_residual": 5.551115123125783e-16
+    },
+    "rss": {
+      "mean_absolute": 0.2906476052096054,
+      "sign_stability": 1.0,
+      "max_occlusion_residual": 6.661338147750939e-16
+    },
+    "pressure": {
+      "mean_absolute": 1.0815963598858207,
+      "sign_stability": 1.0,
+      "max_occlusion_residual": 6.661338147750939e-16
+    }
+  }
+}

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "20261225T172204-tap-nested22-938b28",
+    "artifact_bytes": 124980,
+    "input_rows": 489,
+    "batch_rows": 2,
+    "dataset_load_validate_ms": 46.89890000008745,
+    "deserialize_ms": 217.69560000029742,
+    "first_batch_ms": 0.6627000002481509,
+    "warm_batch_median_ms": 0.15169999824138358,
+    "warm_batch_p95_ms": 0.23591000044689273,
+    "repeats": 30,
+    "identical": true
+  },
+  {
+    "id": "20261225T172218-sst-rss+pressure-517377",
+    "artifact_bytes": 7333,
+    "input_rows": 75,
+    "batch_rows": 38,
+    "dataset_load_validate_ms": 3250.2209000012954,
+    "deserialize_ms": 14.891499999066582,
+    "first_batch_ms": 2.4709000026632566,
+    "warm_batch_median_ms": 2.369950001593679,
+    "warm_batch_p95_ms": 3.467169999385077,
+    "repeats": 30,
+    "identical": true
+  },
+  {
+    "id": "20261225T172243-dst-rss+pressure-27a563",
+    "artifact_bytes": 8209,
+    "input_rows": 70,
+    "batch_rows": 35,
+    "dataset_load_validate_ms": 3752.7598999986367,
+    "deserialize_ms": 14.010199996846495,
+    "first_batch_ms": 2.262500001961598,
+    "warm_batch_median_ms": 2.087099999698694,
+    "warm_batch_p95_ms": 2.4566299991420237,
+    "repeats": 30,
+    "identical": true
+  }
+]

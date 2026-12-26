@@ -1,3 +1,4 @@
+import { protocol, combined, imageHeader } from "./research.mjs";
 import { taps, sample, strokes, guide } from "./motion.mjs";
 import { plot, skeleton, trace, pad, camera } from "./capture.mjs";
 import {
@@ -36,6 +37,9 @@ function record(kind, values, extra = {}, synthetic = false, days = 0) {
     kind,
     values,
     synthetic,
+    protocol,
+    model: "none",
+    device: synthetic ? "synthetic" : "unknown",
     ...extra,
   };
 }
@@ -147,6 +151,17 @@ function finalReport(list) {
   const { hands, drawing: d } = current(list),
     v = d.values;
   const selection = [...hands, d];
+  const research = combined(selection);
+  if (research.tasks.some((t) => t.validity === "invalid")) {
+    main.innerHTML =
+      heading(
+        "Recording incomplete",
+        "One or more measurements failed validation. Please repeat the affected task.",
+      ) +
+      link("tap", "Repeat hand") +
+      link("draw", "Repeat drawing");
+    return;
+  }
   const describe = (r) => {
     const m = r.values;
     return `<h3>${r.kind} hand</h3><p>You completed <b>${m.Taps} taps</b> in 8 seconds. The average time between openings was ${Math.round(m["Interval (ms)"])} ms. ${m.Pauses === 0 ? "No long pauses were recorded." : `Long pauses recorded · ${m.Pauses}`}</p><p>The last two openings were ${Math.abs(m["Decrement (%)"]) < 0.5 ? "about the same size as" : Math.abs(Math.round(m["Decrement (%)"])) + "% " + (m["Decrement (%)"] > 0 ? "smaller than" : "larger than")} the first two.</p>`;
@@ -161,14 +176,30 @@ function finalReport(list) {
     ) +
     `
  <div class="row between finish"><p>Hand tapping and drawing completed</p><button class="primary" id="pdf">Download full report (PDF)</button></div>
- <article class="context"><h2>What this means for Parkinson’s disease</h2><p>This report describes how evenly you tapped and how you moved while drawing. These tasks alone cannot confirm or rule out Parkinson’s disease. If you’re concerned about changes in movement, share the report with a healthcare professional.</p></article>
+ <article class="context"><h2>What this means for Parkinson’s disease</h2><p>The result is inconclusive for Parkinson’s disease. This report describes how evenly you tapped and how you moved while drawing. These tasks alone cannot confirm or rule out Parkinson’s disease. If you’re concerned about changes in movement, share the report with a healthcare professional.</p></article>
  <section class="grid"><article><div class="kicker">01 / Hand tapping</div>${hands.map(describe).join("")}
  ${hands.length === 2 ? `<p>Left and right tapping rates differed by ${fmt((200 * Math.abs(hz[0] - hz[1])) / (hz[0] + hz[1]))}% of their average.</p>` : ""}
  </article><article><div class="kicker">02 / Drawing</div><h3>${d.kind}</h3><p>Your stroke speed averaged <b>${fmt(v["Speed (px/s)"])} pixels per second</b>. ${v.Interruptions === 0 ? "You drew in one continuous stroke." : `You drew in ${v.Interruptions + 1} strokes.`}</p>
  ${"Deviation (px)" in v ? `<p>The average distance from the guide was ${fmt(v["Deviation (px)"])} pixels on a 500-pixel canvas. This measures closeness to the line, even if parts were skipped.</p>` : "<p>Freehand drawing has no reference line.</p>"}</article></section>
+ <details><summary>Recording quality and research limitations</summary>
+ <p>Protocol ${protocol} · Movement measurements only. Prediction uncertainty is unavailable. Experimental fusion is disabled because the tasks have different prediction targets.</p>
+ ${research.tasks.map((t) => `<h3>${t.kind} · ${t.device}</h3><p>${t.modality === "tapping" ? fmt(t.quality.visibility) + "% visible · " + fmt(t.quality.fps) + " frames/s · longest gap " + fmt(t.quality.gap_ms) + " ms" : (t.quality.coverage == null ? "Freehand" : fmt(t.quality.coverage) + "% guide coverage") + " · pressure " + (t.quality.pressure_available ? "recorded" : "unavailable")}.</p><p>${t.limitation}</p>`).join("")}
+ ${(d.segments || []).map((stroke, i) => `<p>Stroke ${i + 1} · ${fmt(stroke.length)} px${stroke.rmsError == null ? "" : " · RMS guide error " + fmt(stroke.rmsError) + " px"}</p>`).join("")}
+ <button id="researchExport">Download measurements (JSON)</button></details>
  <article><h2>Explore the recordings</h2><div class="row">${selection.map((r, i) => `<button data-index="${i}">${r.kind}${r.rows ? " hand" : " drawing"}</button>`).join("")}</div><div id="detail"></div></article>
  ${notice}<div id="save"></div>
  <div class="row between finish">${link("review", "Back to review")}${demo ? link("exit", "Exit demo") : '<button id="restart">Start a new assessment</button>'}</div>`;
+  $("researchExport").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(research, null, 2)], {
+        type: "application/json",
+      }),
+    );
+    a.download = "neurotrace-measurements.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
   $("pdf").onclick = () => report(d, list, hands);
   if (!demo) {
     savePanel(selection);
@@ -263,9 +294,9 @@ function tapping() {
     $("live").open = true;
   };
   $("retry").onclick = render;
-  cleanup = camera((name, m, rows) => {
+  cleanup = camera((name, m, rows, device) => {
     real = real.filter((r) => r.kind !== name);
-    real.push(record(name, m, { rows }));
+    real.push(record(name, m, { rows, device }));
     location.hash = "draw";
   });
 }
@@ -294,9 +325,9 @@ function drawing() {
         Freehand: "Draw freely inside the square.",
       }[$("kind").value]),
   );
-  pad((kind, data) => {
+  pad((kind, data, device) => {
     real = real.filter((r) => r.rows);
-    real.push(record(kind, data.metrics, data));
+    real.push(record(kind, data.metrics, { ...data, device }));
     location.hash = "review";
   });
   $("image").onchange = async (e) => {
@@ -307,6 +338,7 @@ function drawing() {
     try {
       if (!f || !["image/png", "image/jpeg"].includes(f.type) || f.size > 5e6)
         throw Error();
+      await imageHeader(f);
       const img = await createImageBitmap(f);
       const scale = Math.min(1, 600 / Math.max(img.width, img.height));
       canvas.width = img.width * scale;
@@ -315,6 +347,7 @@ function drawing() {
       c.fillStyle = "white";
       c.fillRect(0, 0, canvas.width, canvas.height);
       c.drawImage(img, 0, 0, canvas.width, canvas.height);
+      img.close();
       const data = c.getImageData(0, 0, canvas.width, canvas.height).data;
       let dark = 0;
       for (let i = 0; i < data.length; i += 4)
@@ -361,7 +394,7 @@ async function models() {
   main.innerHTML =
     heading(
       "Model performance",
-      "Offline experiments only. Browser capture uses a different protocol. No clinical validation.",
+      "These models were trained and evaluated offline. The experimental camera and tablet models are unavailable for browser predictions. Combining hand and drawing scores remains unvalidated.",
     ) +
     '<section class="grid" id="tables"></section>' +
     notice;
@@ -415,6 +448,13 @@ async function models() {
       }
     }
     await explanations(tables);
+    const catalog = await (await fetch("/api/v1/registry")).json();
+    if (!tables.isConnected || !Array.isArray(catalog)) return;
+    tables.insertAdjacentHTML(
+      "beforebegin",
+      `<article><div class="kicker">Offline verification</div><h2>Research models</h2><p>Scores apply to the source recordings only. One tablet batch contained only Parkinson’s cases. Recording conditions may affect these results.</p>
+    ${catalog.map((m) => `<details><summary>${m.task.toUpperCase()} · ${m.variant} · ${m.task === "tap" ? "Hand rating MAE " + m.metrics.mae.toFixed(3) : "Mean split AUC " + m.mean_split.roc_auc.toFixed(4)}</summary><p>${m.dataset} · ${m.target} · ${m.status}</p><p>${m.compatibility}</p><small style="overflow-wrap:anywhere">${m.id} · SHA-256 ${m.sha256}</small></details>`).join("")}</article>`,
+    );
   } catch {
     if (tables.isConnected)
       $("notice").textContent = "Experiment metadata unavailable.";
@@ -465,7 +505,7 @@ function render() {
           "Research & methodology",
           "NeuroTrace measures movement. Changes can reflect camera angle, practice or device differences.",
         ) +
-        `<article><h2>01 / Tapping</h2><p>MediaPipe tracks 21 landmarks. We divide image-plane thumb–index distance by wrist-to-middle-knuckle length. A three-sample median suppresses spikes. A 0.14 palm reversal marks an opening. This estimate has no physical calibration. Quality gates require four openings, roughly 15 tracked frames/s, 85% visibility and no gap over 250 ms.</p><p>Hesitations exceed 1.5× the median interval. Pauses exceed 2×. These engineering thresholds have no clinical interpretation.</p></article><article><h2>02 / Drawing</h2><p>We measure pointer motion on a 500-unit square. Error uses the nearest of 601 reference samples. Event rate and stylus type affect velocity and acceleration. Static images lack these signals.</p></article><article><h2>03 / Evidence</h2><p>Subject-grouped splits isolate training, validation and testing. A zero motor score, including PD4T zero, does not identify a healthy control. Image labels are a separate target. Voice and face analysis remain future work.</p>${link("models", "Inspect experiments")}</article>`;
+        `<article><h2>01 / Tapping</h2><p>MediaPipe tracks 21 landmarks. We divide image-plane thumb–index distance by wrist-to-middle-knuckle length. A three-sample median suppresses spikes. A 0.14 palm reversal marks an opening. This estimate has no physical calibration. Quality gates require four openings, roughly 15 tracked frames/s, 85% visibility and no gap over 250 ms.</p><p>Hesitations exceed 1.5× the median interval. Pauses exceed 2×. These engineering thresholds have no clinical interpretation.</p></article><article><h2>02 / Drawing</h2><p>We measure pointer motion on a 500-unit square. Error uses the nearest of 601 reference samples. Event rate and stylus type affect velocity and acceleration. Static images lack these signals.</p></article><article><h2>03 / Evidence</h2><p>Subject-grouped splits isolate training, validation and testing. A zero motor score, including PD4T zero, does not identify a healthy control. Image labels are a separate target. Only hand tapping and drawing are assessed.</p>${link("models", "Inspect experiments")}</article>`;
     },
   };
   (pages[key] || home)();

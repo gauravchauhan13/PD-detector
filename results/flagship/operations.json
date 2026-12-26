@@ -1,0 +1,29 @@
+{
+  "startup_to_ready_ms": 2792.7765999993426,
+  "synthetic": true,
+  "lock": "58d3a60a2d41550225750b5799364961232e21fddfe3d106aa1dd2b4d71b132a",
+  "first_pdf_ms": 59.35319999844069,
+  "ready": {
+    "n": 8,
+    "median_ms": 18.649900001037167,
+    "p95_ms": 32.4694000009913
+  },
+  "registry": {
+    "n": 8,
+    "median_ms": 12.569249998705345,
+    "p95_ms": 32.05570000136504
+  },
+  "report": {
+    "n": 8,
+    "median_ms": 38.06889999941632,
+    "p95_ms": 62.9929999995511
+  },
+  "pdf_concurrent_4": {
+    "n": 16,
+    "median_ms": 76.93515000028128,
+    "p95_ms": 128.7919000023976
+  },
+  "worker_cpu_percent_one_core": 63.3,
+  "worker_rss_bytes": 80683008,
+  "worker_peak_bytes": 80683008
+}

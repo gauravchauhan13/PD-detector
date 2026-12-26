@@ -84,9 +84,13 @@ export function pad(done) {
   const canvas = $("pad");
   let points = [],
     id,
-    origin;
+    origin,
+    device,
+    invalid;
   function clear() {
     points = [];
+    device = invalid = undefined;
+    $("notice").textContent = "";
     id = null;
     trace(canvas, [], $("kind").value);
   }
@@ -95,7 +99,13 @@ export function pad(done) {
   function add(e, start = false) {
     const box = canvas.getBoundingClientRect(),
       t = (e.timeStamp - origin) / 1000;
-    if (t <= points.at(-1)?.t || points.length >= 10000) return;
+    if (points.length >= 10000 || (start && t <= points.at(-1)?.t)) {
+      invalid = "Too many or overlapping events. Clear and retry.";
+      $("notice").textContent = invalid;
+      id = null;
+      return;
+    }
+    if (t <= points.at(-1)?.t) return;
     const x = (500 * (e.clientX - box.left)) / box.width,
       y = (500 * (e.clientY - box.top)) / box.height;
     if (Math.min(x, y) < 0 || Math.max(x, y) > 500) {
@@ -112,7 +122,16 @@ export function pad(done) {
     trace(canvas, points, $("kind").value);
   }
   canvas.onpointerdown = (e) => {
-    if (!e.isPrimary) return;
+    if (!e.isPrimary || invalid) return;
+    if (
+      !["mouse", "pen", "touch"].includes(e.pointerType) ||
+      (device && device !== e.pointerType)
+    ) {
+      invalid = "Use one mouse, pen or touchscreen. Clear and retry.";
+      $("notice").textContent = invalid;
+      return;
+    }
+    device = e.pointerType;
     if (!points.length) origin = e.timeStamp;
     id = e.pointerId;
     canvas.setPointerCapture(id);
@@ -125,12 +144,64 @@ export function pad(done) {
   $("analyze").onclick = () => {
     try {
       const kind = $("kind").value;
-      done(kind, strokes(points, kind));
+      if (invalid) throw Error(invalid);
+      done(kind, strokes(points, kind), device);
     } catch (e) {
-      $("notice").textContent = e.message;
+      $("notice").textContent = "Invalid drawing. " + e.message;
     }
   };
 }
+export function handFrame({ landmarks, label, width, height, light, side }) {
+  const lm = landmarks?.[0],
+    name = label?.categoryName;
+  if (!Number.isFinite(light) || light < 38 || light > 240)
+    return { reason: "Adjust lighting" };
+  if (landmarks?.length !== 1 || lm?.length !== 21)
+    return { reason: "Show one hand" };
+  if (
+    ![width, height].every((v) => Number.isFinite(v) && v > 0) ||
+    lm.some(
+      (p) =>
+        ![p?.x, p?.y].every(
+          (v) => Number.isFinite(v) && v >= 0.02 && v <= 0.98,
+        ),
+    )
+  )
+    return { reason: "Center your entire hand" };
+  const dist = (i, j) =>
+    Math.hypot((lm[i].x - lm[j].x) * width, (lm[i].y - lm[j].y) * height);
+  const palm = dist(0, 9);
+  if (palm < height * 0.15) return { reason: "Move closer" };
+  if (
+    !["Left", "Right"].includes(name) ||
+    !Number.isFinite(label.score) ||
+    label.score > 1 ||
+    label.score < 0.65
+  )
+    return { reason: "Keep palm facing camera" };
+  if (side && name !== side) return { reason: "Use the same hand" };
+  return {
+    reason: "",
+    d: dist(4, 8) / palm,
+    wrist: [lm[0].x * width, lm[0].y * height, palm],
+  };
+}
+
+export async function checkClip(file) {
+  if (
+    !/^video\/(mp4|webm|quicktime)$/.test(file.type) ||
+    file.size < 12 ||
+    file.size > 100e6
+  )
+    throw Error("Choose an MP4, MOV or WebM video up to 100 MB.");
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const valid =
+    file.type === "video/webm"
+      ? [0x1a, 0x45, 0xdf, 0xa3].every((b, i) => b === bytes[i])
+      : String.fromCharCode(...bytes.slice(4, 8)) === "ftyp";
+  if (!valid) throw Error("File header does not match the video format.");
+}
+
 export function camera(done) {
   let watchdog,
     active = true,
@@ -157,6 +228,7 @@ export function camera(done) {
     stream?.getTracks().forEach((t) => t.stop());
     v.pause();
     model?.close();
+    model = undefined;
     if (url) URL.revokeObjectURL(url);
   }
   function fail(e) {
@@ -189,26 +261,14 @@ export function camera(done) {
             .getImageData(0, 0, 16, 16)
             .data.filter((_, i) => i % 4 === 1)
             .reduce((x, y) => x + y, 0) / 256;
-        const dist = (i, j) =>
-          Math.hypot(
-            (lm[i].x - lm[j].x) * v.videoWidth,
-            (lm[i].y - lm[j].y) * v.videoHeight,
-          );
-        const palm = lm && dist(0, 9);
-        const reason =
-          light < 38 || light > 240
-            ? "Adjust lighting"
-            : !lm
-              ? "Show one hand"
-              : palm < v.videoHeight * 0.15
-                ? "Move closer"
-                : hand.flat().some((x) => x < 0.02 || x > 0.98)
-                  ? "Center your entire hand"
-                  : !label || label.score < 0.65
-                    ? "Keep palm facing camera"
-                    : side && name !== side
-                      ? "Use the same hand"
-                      : "";
+        const { reason, d, wrist } = handFrame({
+          landmarks: res.landmarks,
+          label,
+          width: v.videoWidth,
+          height: v.videoHeight,
+          light,
+          side,
+        });
         if (url && start == null) {
           if (reason || last !== name) stableSince = undefined;
           if (!reason) {
@@ -227,7 +287,8 @@ export function camera(done) {
             throw Error("Recording interrupted");
           rows.push({
             t,
-            d: reason ? null : dist(4, 8) / palm,
+            d: reason ? null : d,
+            wrist,
             hand: reason ? null : hand,
           });
           plot($("signal"), rows);
@@ -240,7 +301,9 @@ export function camera(done) {
               throw Error("Tracking lost at boundary");
             const metrics = taps(rows);
             stop();
-            done($("side").value || side, metrics, rows);
+            const selected = $("side").value || side;
+            metrics["Side override"] = Number(selected !== side);
+            done(selected, metrics, rows, url ? "video" : "webcam");
             return;
           }
         }
@@ -281,10 +344,23 @@ export function camera(done) {
   async function init(file) {
     $("enable").disabled = $("clip").disabled = true;
     msg.textContent = "Loading MediaPipe…";
+    watchdog = setTimeout(() => {
+      if (active)
+        fail(
+          Error(
+            "Camera setup timed out. Check permission and network, then retry.",
+          ),
+        );
+    }, 45000);
     try {
+      if (file) await checkClip(file);
+      if (!active) return;
       const base =
         "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
       const { HandLandmarker, FilesetResolver } = await import(base);
+      if (!active) return;
+      if (!file && !navigator.mediaDevices?.getUserMedia)
+        throw Error("Camera unavailable. Use HTTPS or a local clip.");
       model = await HandLandmarker.createFromOptions(
         await FilesetResolver.forVisionTasks(base + "/wasm"),
         {
@@ -293,7 +369,7 @@ export function camera(done) {
               "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
           },
           runningMode: "VIDEO",
-          numHands: 1,
+          numHands: 2,
         },
       );
       if (!active) return stop();
@@ -310,19 +386,44 @@ export function camera(done) {
           },
         });
       if (!active) return stop();
+      v.onerror = () => {
+        if (active) fail(Error("Cannot decode video. Check the recording."));
+      };
       v.onended = () => {
         if (active) fail(Error("Capture stopped early"));
       };
       if (stream) stream.getVideoTracks()[0].onended = v.onended;
       await v.play();
+      if (!active) return;
+      if (
+        file &&
+        (!Number.isFinite(v.duration) ||
+          v.duration < 8.35 ||
+          v.videoWidth * v.videoHeight > 4096 * 2160)
+      )
+        throw Error("Choose a clip at least 9 seconds long, up to 4K.");
       canvas.width = v.videoWidth;
       canvas.height = v.videoHeight;
 
       if (!v.requestVideoFrameCallback)
         throw Error("Use a browser supporting video frame timestamps");
+      clearTimeout(watchdog);
+      watchdog = setTimeout(() => {
+        if (active)
+          fail(Error("No video frames received. Check your camera or clip."));
+      }, 5000);
       v.requestVideoFrameCallback(frame);
     } catch (e) {
-      if (active) fail(e);
+      if (active)
+        fail(
+          e.name === "NotAllowedError"
+            ? Error(
+                "Camera permission denied. Allow camera access or choose a local clip.",
+              )
+            : e.name === "NotFoundError"
+              ? Error("No camera found. Connect one or choose a local clip.")
+              : e,
+        );
     }
   }
   $("enable").onclick = () => init();

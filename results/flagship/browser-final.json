@@ -1,0 +1,14 @@
+{
+  "synthetic": true,
+  "repeats": 30,
+  "hand": {
+    "median_ms": 1.4000000022351742,
+    "p95_ms": 3.099999997764826
+  },
+  "drawing": {
+    "median_ms": 11.300000000745058,
+    "p95_ms": 13.100000001490116
+  },
+  "heap_bytes": 7472989,
+  "simulated_enable_to_report_seconds": 13.876683499998762
+}

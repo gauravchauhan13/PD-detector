@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: "Cite the evaluated NeuroTrace revision, the source studies and each dataset used."
+title: "NeuroTrace motor measurement research platform"
+authors:
+  - name: "NeuroTrace contributors"
+repository-code: "https://github.com/gauravchauhan13/PD-detector"
+type: software

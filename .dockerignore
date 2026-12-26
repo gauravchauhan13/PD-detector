@@ -1,5 +1,6 @@
 **
 !requirements-web.txt
+!requirements-release.txt
 !alembic.ini
 !migrations/
 !migrations/**
@@ -14,3 +15,6 @@
 !dashboard/static/bench/
 !dashboard/static/bench/**
 **/__pycache__
+
+!dashboard/registry.*
+!dashboard/retention.py

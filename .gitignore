@@ -39,3 +39,9 @@ mlruns/
 output/
 .ruff_cache/
 .env
+
+datasets/private/
+datasets/manifests/
+results/predictions/
+models/research/checkpoints/
+experiments/*/private/

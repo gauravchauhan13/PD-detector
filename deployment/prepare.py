@@ -1,11 +1,13 @@
 """Stage just the browser app and FastAPI report service for Vercel."""
 
 import json
+import tempfile
 from pathlib import Path
 from shutil import copyfile
 
 root = Path(__file__).resolve().parents[1]
-out = root / "scratch" / "neurotrace"
+(root / "scratch").mkdir(exist_ok=True)
+out = Path(tempfile.mkdtemp(prefix="candidate-", dir=root / "scratch")) / "app"
 if out.exists():
     raise SystemExit("Choose a fresh staging directory before packaging.")
 (out / "api").mkdir(parents=True)
@@ -13,6 +15,9 @@ if out.exists():
 for asset in (
     "__init__.py",
     "main.py",
+    "registry.json",
+    "registry.sha256",
+    "static/research.mjs",
     "reports.py",
     "static/neuro.html",
     "static/neuro.css",
@@ -36,8 +41,19 @@ for asset in (
 (out / "requirements.txt").write_text(
     "\n".join(
         line
-        for line in (root / "requirements-web.txt").read_text().splitlines()
-        if not line.startswith(("alembic", "psycopg", "uvicorn"))
+        for line in (root / "requirements-release.txt").read_text().splitlines()
+        if not line.startswith(
+            (
+                "alembic",
+                "psycopg",
+                "uvicorn",
+                "Mako",
+                "MarkupSafe",
+                "tzdata",
+                "click",
+                "h11",
+            )
+        )
     )
     + "\n"
 )

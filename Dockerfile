@@ -1,7 +1,7 @@
 FROM python:3.12-slim
 WORKDIR /app
-COPY requirements-web.txt .
-RUN pip install --no-cache-dir -r requirements-web.txt && useradd -m neuro && mkdir /state && chown neuro /state
+COPY requirements-release.txt .
+RUN pip install --no-cache-dir -r requirements-release.txt && useradd -m neuro && mkdir /state && chown neuro /state
 COPY dashboard/ dashboard/
 COPY migrations/ migrations/
 COPY alembic.ini .

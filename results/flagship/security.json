@@ -1,0 +1,153 @@
+{
+  "tool": "pip-audit 2.10.1",
+  "date": "2026-12-25",
+  "lock": "58d3a60a2d41550225750b5799364961232e21fddfe3d106aa1dd2b4d71b132a",
+  "dependencies": [
+    {
+      "name": "alembic",
+      "version": "1.20.1",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "annotated-doc",
+      "version": "0.0.7",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.8.0",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "anyio",
+      "version": "4.16.0",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.3",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "click",
+      "version": "8.5.1",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "fastapi",
+      "version": "0.168.5",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "h11",
+      "version": "0.16.0",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "idna",
+      "version": "3.22",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "mako",
+      "version": "1.4.3",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "markupsafe",
+      "version": "3.0.4",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "opentelemetry-api",
+      "version": "1.46.2",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0",
+      "advisories": [
+        "CVE-2026-137940"
+      ],
+      "skipped": null
+    },
+    {
+      "name": "psycopg-binary",
+      "version": "3.3.11",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "psycopg",
+      "version": "3.3.11",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "pydantic",
+      "version": "2.14.4",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "pydantic-core",
+      "version": "2.50.5",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "reportlab",
+      "version": "4.5.1",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "sqlalchemy",
+      "version": "2.1.10",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "starlette",
+      "version": "1.11.2",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.5",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "typing-extensions",
+      "version": "4.16.0",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.6",
+      "advisories": [],
+      "skipped": null
+    },
+    {
+      "name": "uvicorn",
+      "version": "0.58.0",
+      "advisories": [],
+      "skipped": null
+    }
+  ]
+}
